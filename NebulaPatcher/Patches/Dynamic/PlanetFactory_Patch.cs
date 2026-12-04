@@ -137,12 +137,12 @@ internal class PlanetFactory_patch
     [HarmonyPrefix]
     [HarmonyPatch(nameof(PlanetFactory.FlattenTerrainReform))]
     public static void FlattenTerrainReform_Prefix(Vector3 center, float radius, int reformSize,
-        bool veinBuried, float fade0)
+        bool veinBuried, bool keepVeges, float fade0)
     {
         if (Multiplayer.IsActive && !Multiplayer.Session.Factories.IsIncomingRequest.Value)
         {
             Multiplayer.Session.Network.SendPacketToLocalStar(
-                new FoundationBuildUpdatePacket(center, radius, reformSize, veinBuried, fade0));
+                new FoundationBuildUpdatePacket(center, radius, reformSize, veinBuried, fade0, keepVeges));
         }
     }
 
@@ -160,7 +160,8 @@ internal class PlanetFactory_patch
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(PlanetFactory.PlanetReformAll))]
-    public static void PlanetReformAll_Prefix(PlanetFactory __instance, int type, int color, bool bury)
+    public static void PlanetReformAll_Prefix(PlanetFactory __instance, int type, int color, bool bury,
+        bool keepVeges)
     {
         if (!Multiplayer.IsActive)
         {
@@ -169,7 +170,7 @@ internal class PlanetFactory_patch
         if (!Multiplayer.Session.Planets.IsIncomingRequest)
         {
             Multiplayer.Session.Network.SendPacketToLocalStar(new PlanetReformPacket(__instance.planetId, true, type, color,
-                bury));
+                bury, keepVeges));
         }
         // Stop VegeMinedPacket from sending
         Multiplayer.Session.Planets.EnableVeinPacket = false;

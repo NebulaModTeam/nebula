@@ -21,11 +21,11 @@ internal class TrashSystemLootFilterProcessor : PacketProcessor<TrashSystemLootF
         }
 
         using var reader = new BinaryUtils.Reader(packet.EnemyDropBansData);
-        GameMain.data.trashSystem.enemyDropBans.Clear();
+        GameMain.data.trashSystem.globalEnemyDropBans.Clear();
         var count = reader.BinaryReader.ReadInt32();
         for (var i = 0; i < count; i++)
         {
-            GameMain.data.trashSystem.enemyDropBans.Add(reader.BinaryReader.ReadInt32());
+            GameMain.data.trashSystem.globalEnemyDropBans.Add(reader.BinaryReader.ReadInt32());
         }
     }
 }

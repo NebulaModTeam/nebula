@@ -19,8 +19,8 @@ public class UILootFilter_Patch
         if (!Multiplayer.IsActive) return;
 
         using var writer = new BinaryUtils.Writer();
-        writer.BinaryWriter.Write(GameMain.data.trashSystem.enemyDropBans.Count);
-        foreach (var itemId in GameMain.data.trashSystem.enemyDropBans)
+        writer.BinaryWriter.Write(GameMain.data.trashSystem.globalEnemyDropBans.Count);
+        foreach (var itemId in GameMain.data.trashSystem.globalEnemyDropBans)
         {
             writer.BinaryWriter.Write(itemId);
         }

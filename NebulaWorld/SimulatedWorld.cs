@@ -261,8 +261,8 @@ public class SimulatedWorld : IDisposable
         // Sync enemyDropBans for joined client
         using (var writer = new BinaryUtils.Writer())
         {
-            writer.BinaryWriter.Write(GameMain.data.trashSystem.enemyDropBans.Count);
-            foreach (var itemId in GameMain.data.trashSystem.enemyDropBans)
+            writer.BinaryWriter.Write(GameMain.data.trashSystem.globalEnemyDropBans.Count);
+            foreach (var itemId in GameMain.data.trashSystem.globalEnemyDropBans)
             {
                 writer.BinaryWriter.Write(itemId);
             }
