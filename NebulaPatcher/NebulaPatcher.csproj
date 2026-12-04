@@ -11,23 +11,22 @@
     </ItemGroup>
 
     <Target Name="WritePackageVersion" BeforeTargets="BeforeCompile;CoreCompile" Inputs="$(MSBuildAllProjects)" Outputs="$(IntermediateOutputPath)GeneratedFile.cs">
+        <!-- Resolved GameLibs package version without its suffix: 0.10.35.29145-r.0 -> 0.10.35.29145 -->
+        <ItemGroup>
+            <_GameLibsReference Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'DysonSphereProgram.GameLibs'" />
+        </ItemGroup>
         <PropertyGroup>
-            <PackageVersion></PackageVersion>
-            <ProjectAssetsJsonPath>$(BaseIntermediateOutputPath)project.assets.json</ProjectAssetsJsonPath>
+            <GameLibsVersion>@(_GameLibsReference->'%(NuGetPackageVersion)'->Distinct())</GameLibsVersion>
+            <GameLibsVersion>$([System.Text.RegularExpressions.Regex]::Replace('$(GameLibsVersion)', '-.*', ''))</GameLibsVersion>
         </PropertyGroup>
-        <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))" Command="powershell -Command &quot;$projectAssets = Get-Content $(ProjectAssetsJsonPath) -Raw | ConvertFrom-Json; $packageKey = $projectAssets.libraries.PSObject.Properties.Name | Where-Object { $_ -match 'DysonSphereProgram.GameLibs' }; $version = $packageKey.Split('/')[1].Split('-')[0]; Write-Output $version&quot;" ConsoleToMSBuild="true">
-            <Output TaskParameter="ConsoleOutput" PropertyName="PackageVersion" />
-        </Exec>
-        <Exec Condition="!$([MSBuild]::IsOSPlatform('Windows'))" Command="grep -oP 'DysonSphereProgram\.GameLibs/\K[^-&quot;]+' $(ProjectAssetsJsonPath) | head -1" ConsoleToMSBuild="true">
-            <Output TaskParameter="ConsoleOutput" PropertyName="PackageVersion" />
-        </Exec>
+        <Error Condition="'$(GameLibsVersion)' == ''" Text="Could not determine the DysonSphereProgram.GameLibs version from the resolved references." />
         <PropertyGroup>
             <GeneratedText><![CDATA[
 namespace $(RootNamespace)
 {
     internal static class DSPGameVersion
     {
-        public const string VERSION = "$(PackageVersion)"%3B
+        public const string VERSION = "$(GameLibsVersion)"%3B
     }
 }
       ]]></GeneratedText>
