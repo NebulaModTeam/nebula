@@ -24,6 +24,12 @@ public class UILootFilter_Patch
         {
             writer.BinaryWriter.Write(itemId);
         }
+        writer.BinaryWriter.Write(GameMain.data.trashSystem.customEnemyDropSettings.Count);
+        foreach (var setting in GameMain.data.trashSystem.customEnemyDropSettings)
+        {
+            writer.BinaryWriter.Write(setting.Key);
+            writer.BinaryWriter.Write(setting.Value);
+        }
         Multiplayer.Session.Network.SendPacket(new TrashSystemLootFilterPacket(writer.CloseAndGetBytes()));
     }
 }

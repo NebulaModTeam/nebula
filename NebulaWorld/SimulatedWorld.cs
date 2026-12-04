@@ -266,6 +266,12 @@ public class SimulatedWorld : IDisposable
             {
                 writer.BinaryWriter.Write(itemId);
             }
+            writer.BinaryWriter.Write(GameMain.data.trashSystem.customEnemyDropSettings.Count);
+            foreach (var setting in GameMain.data.trashSystem.customEnemyDropSettings)
+            {
+                writer.BinaryWriter.Write(setting.Key);
+                writer.BinaryWriter.Write(setting.Value);
+            }
             player.SendPacket(new TrashSystemLootFilterPacket(writer.CloseAndGetBytes()));
         }
 
