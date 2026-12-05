@@ -92,9 +92,21 @@ if ([string]::IsNullOrWhiteSpace($tcliPath) -or
     -not (Test-Path -LiteralPath $tcliPath -PathType Leaf)) {
     throw "Thunderstore CLI not found: $tcliPath"
 }
-& $tcliPath publish --file $apiArchive
-if ($LASTEXITCODE -ne 0) {
-    throw "Thunderstore upload failed for $apiArchive (exit code $LASTEXITCODE)"
+$apiPublishOutput = & $tcliPath publish --file $apiArchive 2>&1
+$apiPublishExitCode = $LASTEXITCODE
+if ($apiPublishExitCode -ne 0) {
+    $apiPublishResponse = $apiPublishOutput -join ' '
+    if ($apiPublishResponse -match 'Status code:\s*400\s+BadRequest' -and
+        $apiPublishResponse -match 'Package of the same namespace, name and version already exists') {
+        Write-Host "INFO: Thunderstore API package version $apiVersion already exists; continuing. Response: $apiPublishResponse"
+    }
+    else {
+        Write-Output $apiPublishOutput
+        throw "Thunderstore upload failed for $apiArchive (exit code $apiPublishExitCode)"
+    }
+}
+else {
+    Write-Output $apiPublishOutput
 }
 & $tcliPath publish --file $nebulaArchive
 if ($LASTEXITCODE -ne 0) {
