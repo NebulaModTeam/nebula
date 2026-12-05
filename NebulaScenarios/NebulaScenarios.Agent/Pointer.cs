@@ -11,7 +11,8 @@ using UnityEngine;
 namespace NebulaScenarios.Agent;
 
 // The agent's mouse. While a Pointer is held, the game reads its ray, button and window focus instead of the real
-// ones (the *_Patch classes). Hover, Press and Release each run one frame of the build tool's tick.
+// ones (the *_Patch classes). Hover, Press and Release each run one frame of the build tool's tick, or of a window's
+// update.
 public sealed class Pointer : IDisposable
 {
     private static Pointer held;
@@ -51,6 +52,14 @@ public sealed class Pointer : IDisposable
         Tick(tool, new VFInput.InputValue { onUp = true });
     }
 
+    // Ends a slider drag: Nebula sends slider changes on the frame the button is released.
+    public static void Release(ManualBehaviour window)
+    {
+        using var pointer = new Pointer(default);
+        pointer.button = new VFInput.InputValue { onUp = true };
+        window._OnUpdate();
+    }
+
     public static void Click(BuildTool tool, Ray ray)
     {
         using var pointer = new Pointer(ray);
@@ -65,11 +74,12 @@ public sealed class Pointer : IDisposable
         return new Ray(up * (point.magnitude + 20f), -up);
     }
 
-    // Transpiler body: the method's mouse ray and window focus become the Pointer's.
+    // Transpiler body: the method's mouse ray, button release and window focus become the Pointer's.
     public static IEnumerable<CodeInstruction> ReadPointer(IEnumerable<CodeInstruction> instructions, int calls)
     {
         var screenPointToRay = AccessTools.Method(typeof(Camera), nameof(Camera.ScreenPointToRay), [typeof(Vector3)]);
         var isFocused = AccessTools.PropertyGetter(typeof(Application), nameof(Application.isFocused));
+        var mouseButtonUp = AccessTools.Method(typeof(Input), nameof(Input.GetMouseButtonUp), [typeof(int)]);
         var replaced = 0;
         foreach (var instruction in instructions)
         {
@@ -84,17 +94,27 @@ public sealed class Pointer : IDisposable
                 instruction.operand = AccessTools.Method(typeof(Pointer), nameof(IsFocused));
                 replaced++;
             }
+            else if (instruction.Calls(mouseButtonUp))
+            {
+                instruction.operand = AccessTools.Method(typeof(Pointer), nameof(GetMouseButtonUp));
+                replaced++;
+            }
             yield return instruction;
         }
         if (replaced != calls)
         {
-            throw new InvalidOperationException($"Replaced {replaced} of {calls} mouse and focus reads, the game changed");
+            throw new InvalidOperationException($"Replaced {replaced} of {calls} mouse and focus reads, the code changed");
         }
     }
 
     public static Ray ScreenPointToRay(Camera camera, Vector3 position)
     {
         return held?.ray ?? camera.ScreenPointToRay(position);
+    }
+
+    public static bool GetMouseButtonUp(int button)
+    {
+        return held != null ? button == 0 && held.button.onUp : Input.GetMouseButtonUp(button);
     }
 
     public static bool IsFocused()
