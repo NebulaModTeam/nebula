@@ -19,7 +19,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: true
         fetch-depth: 0 # can't shallowly clone due to git versioning
@@ -33,7 +33,7 @@ jobs:
 
     # Add dotnet to the PATH: https://github.com/actions/setup-dotnet
     - name: Setup dotnet.exe
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: "8.0.x"
 
@@ -43,7 +43,7 @@ jobs:
 
     # Upload it to the run results
     - name: Upload a Build Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         # Artifact name
         name: build-artifacts-${{ matrix.configuration }}
