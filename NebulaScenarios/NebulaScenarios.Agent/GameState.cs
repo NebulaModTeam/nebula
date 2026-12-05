@@ -137,6 +137,13 @@ public static class GameState
                 area[$"prebuild {i}"] = $"proto {prebuild.protoId} at {Format(prebuild.pos)}";
             }
         }
+        foreach (var station in factory.transport.stationPool.Where(station => station != null && station.id > 0))
+        {
+            foreach (var setting in Stations.Read(factory, station))
+            {
+                area[$"station {station.id} {setting.Key}"] = setting.Value;
+            }
+        }
     }
 
     private static SortedDictionary<string, string> Area(Snapshot snapshot, string name)

@@ -25,7 +25,8 @@ public class CommandHandler : ICommandHandler
             Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
             Connected = players?.Connected.Count ?? 0,
             HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
-            Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name
+            Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name,
+            StationWindow = Stations.Shown()
         };
     }
 
@@ -119,6 +120,13 @@ public class CommandHandler : ICommandHandler
         return GameState.Buildings();
     }
 
+    public Dictionary<string, string> Handle(GetStation command)
+    {
+        var factory = GameMain.localPlanet?.factory;
+        var station = Stations.First(factory);
+        return station == null ? [] : new Dictionary<string, string>(Stations.Read(factory, station));
+    }
+
     public ActionResult Handle(SelectBuilding command)
     {
         return Building.Select(command.ItemId);
@@ -142,6 +150,16 @@ public class CommandHandler : ICommandHandler
     public ActionResult Handle(ClickObject command)
     {
         return Building.ClickObject(command.ItemId, command.Index);
+    }
+
+    public ActionResult Handle(OpenStation command)
+    {
+        return Stations.Open();
+    }
+
+    public ActionResult Handle(ChangeStation command)
+    {
+        return Stations.Change(command.Setting, command.Value);
     }
 
     private static Phase GetPhase()

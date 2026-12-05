@@ -25,9 +25,12 @@ public interface ICommandHandler
     Done Handle(MovePlayer command);
     Ui Handle(GetUi command);
     Dictionary<int, int> Handle(GetBuildings command);
+    Dictionary<string, string> Handle(GetStation command);
     ActionResult Handle(SelectBuilding command);
     ActionResult Handle(ClickBuild command);
     ActionResult Handle(SelectDismantle command);
     ActionResult Handle(SelectUpgrade command);
     ActionResult Handle(ClickObject command);
+    ActionResult Handle(OpenStation command);
+    ActionResult Handle(ChangeStation command);
 }

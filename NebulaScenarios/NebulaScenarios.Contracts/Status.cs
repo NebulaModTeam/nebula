@@ -30,4 +30,6 @@ public class Status
     public int HandItem { get; set; }
     // Active build tool type, e.g. BuildTool_Click
     public string Tool { get; set; }
+    // Station whose window shows its settings; 0 while closed, and on a client until the host's data arrived
+    public int StationWindow { get; set; }
 }
