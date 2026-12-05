@@ -1,0 +1,98 @@
+﻿#region
+
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using NebulaScenarios.Contracts;
+using NebulaWorld;
+using UnityEngine;
+
+#endregion
+
+namespace NebulaScenarios.Agent;
+
+// What peers must agree on, per area. Leaves out what legitimately differs (positions of moving things,
+// research progress between syncs).
+public static class GameState
+{
+    public static Snapshot Capture()
+    {
+        var snapshot = new Snapshot();
+        AddGalaxy(snapshot);
+        AddPlayers(snapshot);
+        AddResearch(snapshot);
+        foreach (var planet in GameMain.galaxy.stars.SelectMany(star => star.planets))
+        {
+            if (planet.factory != null && planet.factoryLoaded)
+            {
+                AddFactory(snapshot, planet.factory);
+            }
+        }
+        return snapshot;
+    }
+
+    private static void AddGalaxy(Snapshot snapshot)
+    {
+        var area = Area(snapshot, "galaxy");
+        var desc = GameMain.data.gameDesc;
+        area["seed"] = desc.galaxySeed.ToString();
+        area["stars"] = desc.starCount.ToString();
+        area["resources"] = desc.resourceMultiplier.ToString("F1", CultureInfo.InvariantCulture);
+        area["combat"] = desc.isCombatMode.ToString();
+    }
+
+    private static void AddPlayers(Snapshot snapshot)
+    {
+        var area = Area(snapshot, "players");
+        area[Multiplayer.Session.LocalPlayer.Data.Username] = "present";
+        using (Multiplayer.Session.World.GetRemotePlayersModels(out var models))
+        {
+            foreach (var model in models.Values)
+            {
+                area[model.Username] = "present";
+            }
+        }
+    }
+
+    private static void AddResearch(Snapshot snapshot)
+    {
+        var area = Area(snapshot, "research");
+        var history = GameMain.history;
+        foreach (var pair in history.techStates.Where(pair => pair.Value.unlocked))
+        {
+            area[$"tech {pair.Key}"] = $"unlocked level {pair.Value.curLevel}";
+        }
+        area["queue"] = string.Join(" ", history.techQueue.Where(id => id != 0));
+    }
+
+    private static void AddFactory(Snapshot snapshot, PlanetFactory factory)
+    {
+        var area = Area(snapshot, $"planet {factory.planetId}");
+        for (var i = 1; i < factory.entityCursor; i++)
+        {
+            ref var entity = ref factory.entityPool[i];
+            if (entity.id == i)
+            {
+                area[$"entity {i}"] = $"proto {entity.protoId} at {Format(entity.pos)}";
+            }
+        }
+        for (var i = 1; i < factory.prebuildCursor; i++)
+        {
+            ref var prebuild = ref factory.prebuildPool[i];
+            if (prebuild.id == i)
+            {
+                area[$"prebuild {i}"] = $"proto {prebuild.protoId} at {Format(prebuild.pos)}";
+            }
+        }
+    }
+
+    private static SortedDictionary<string, string> Area(Snapshot snapshot, string name)
+    {
+        return snapshot.Areas[name] = [];
+    }
+
+    private static string Format(Vector3 pos)
+    {
+        return string.Format(CultureInfo.InvariantCulture, "({0:F2}, {1:F2}, {2:F2})", pos.x, pos.y, pos.z);
+    }
+}
