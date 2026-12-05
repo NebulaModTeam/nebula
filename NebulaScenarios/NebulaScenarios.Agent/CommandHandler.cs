@@ -14,12 +14,15 @@ public class CommandHandler : ICommandHandler
 {
     public Status Handle(GetStatus command)
     {
+        var players = Multiplayer.IsActive ? Multiplayer.Session.Server?.Players : null;
         return new Status
         {
             Name = ScenarioAgent.InstanceName,
             Phase = GetPhase(),
             Role = !Multiplayer.IsActive ? Role.None : Multiplayer.Session.LocalPlayer.IsHost ? Role.Host : Role.Client,
-            LocalPlanetId = GameMain.localPlanet?.id ?? 0
+            LocalPlanetId = GameMain.localPlanet?.id ?? 0,
+            Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
+            Connected = players?.Connected.Count ?? 0,
         };
     }
 

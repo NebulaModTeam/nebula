@@ -22,4 +22,7 @@ public class Status
     public Phase Phase { get; set; }
     public Role Role { get; set; }
     public int LocalPlanetId { get; set; }
+    // Host only: clients in the lobby or loading, and clients fully in the game
+    public int Joining { get; set; }
+    public int Connected { get; set; }
 }
