@@ -1,0 +1,27 @@
+﻿Feature: Logistics
+
+  # Client A changes one setting per row in the station's window; the host and every other peer must follow.
+  @fix:b5c2e37a @fix:aa1ea5ff
+  Scenario Outline: LO03 station settings
+    Given a new game with host and client A
+    And the Interstellar logistics station is unlocked
+    And host has 1 Interstellar logistics station
+    And host has built an Interstellar logistics station 20 m east
+    And host has set the station's slot 1 item to Iron ore
+    When client A sets the station's <setting> to <value>
+    Then the station's <setting> is <value>
+    And all peers agree
+    And no inventory changed
+    And no peer logged an error
+
+    Examples:
+      | setting             | value      |
+      | slot 2 item         | Copper ore |
+      | slot 1 local logic  | Demand     |
+      | slot 1 remote logic | Demand     |
+      | slot 1 max          | 5000       |
+      | groups              | 1, 3       |
+      | route priority      | Only       |
+      | warp distance       | 5 AU       |
+      | name                | North mine |
+      | charge power        | 150 MW     |
