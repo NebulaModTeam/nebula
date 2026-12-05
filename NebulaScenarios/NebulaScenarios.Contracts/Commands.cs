@@ -1,4 +1,10 @@
-﻿namespace NebulaScenarios.Contracts;
+﻿#region
+
+using System.Collections.Generic;
+
+#endregion
+
+namespace NebulaScenarios.Contracts;
 
 public class GetStatus : Command<Status>
 {
@@ -31,6 +37,31 @@ public class StartGame : Command<Done>
 
 // Back to the main menu: from the lobby with its cancel button, from the game through the escape menu.
 public class LeaveGame : Command<Done>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+public class GetSnapshot : Command<Snapshot>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Sends barrier Id through the host to every peer. A peer that reached it has processed all packets sent before.
+public class SendBarrier : Command<Done>
+{
+    public int Id { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Highest barrier id this peer has reached.
+public class GetBarrier : Command<int>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Errors logged since the last call.
+public class TakeErrors : Command<List<string>>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }

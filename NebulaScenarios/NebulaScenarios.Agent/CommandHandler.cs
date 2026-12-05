@@ -1,5 +1,6 @@
 ﻿#region
 
+using System.Collections.Generic;
 using NebulaModel;
 using NebulaScenarios.Contracts;
 using NebulaWorld;
@@ -45,6 +46,27 @@ public class CommandHandler : ICommandHandler
     {
         Menu.LeaveGame();
         return new Done();
+    }
+
+    public Snapshot Handle(GetSnapshot command)
+    {
+        return GameState.Capture();
+    }
+
+    public Done Handle(SendBarrier command)
+    {
+        Barrier.Send(command.Id);
+        return new Done();
+    }
+
+    public int Handle(GetBarrier command)
+    {
+        return Barrier.Reached;
+    }
+
+    public List<string> Handle(TakeErrors command)
+    {
+        return ScenarioAgent.Errors.Take();
     }
 
     public Done Handle(Quit command)

@@ -16,6 +16,14 @@ public class SessionSteps(Cluster cluster, Game game)
     {
         var instances = await Task.WhenAll(peers.Select(cluster.Get));
         game.Peers = instances;
+        foreach (var instance in instances)
+        {
+            // Left over from starting or the previous scenario
+            foreach (var error in await instance.Send(new TakeErrors()))
+            {
+                Console.WriteLine($"{instance.Name} before this scenario: {error}");
+            }
+        }
         // Clients first, so none sees the host go away.
         foreach (var instance in instances.Reverse())
         {
