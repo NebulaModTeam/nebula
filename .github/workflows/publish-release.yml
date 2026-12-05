@@ -7,6 +7,7 @@ jobs:
   build:
     permissions:
       id-token: write
+      contents: write
     runs-on: windows-latest
 
     env:
@@ -15,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0 # can't shallowly clone due to git versioning
@@ -23,26 +24,6 @@ jobs:
           git config user.name '${{ github.actor }}'
           git config user.email '${{ github.actor }}@users.noreply.github.com'
           git remote set-url origin https://${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "14"
-
-      - name: Get npm cache directory
-        id: npm-cache
-        run: |
-          echo "::set-output name=dir::$(npm config get cache)"
-        
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.npm-cache.outputs.dir }}
-          key: npm-${{ hashFiles('package-lock.json') }}
-          restore-keys: npm-
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
 
       - name: Clear output directory in DSP files
         # We use SilentlyContinue here because it errors out if the folder does not exist otherwise
@@ -53,9 +34,12 @@ jobs:
 
       # Add dotnet to the PATH: https://github.com/actions/setup-dotnet
       - name: Setup dotnet.exe
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
+
+      - name: Install Thunderstore CLI
+        run: dotnet tool install --tool-path "$env:RUNNER_TEMP\dotnet-tools" tcli --version 0.2.4
 
       # Build it
       - name: Build the application
@@ -65,7 +49,8 @@ jobs:
       - name: Bundle build for thunderstore and github
         env:
           TCLI_AUTH_TOKEN: ${{ secrets.TS_SERVICE_ACCOUNT_TOKEN }}
-        run: node .github\scripts\thunderstore_bundle.js
+          TCLI_PATH: ${{ runner.temp }}\dotnet-tools\tcli.exe
+        run: .\.github\scripts\thunderstore_bundle.ps1
 
       # Upload the thunderstore artifact (in case automatic upload fails)
       - uses: actions/upload-artifact@v4
@@ -74,7 +59,7 @@ jobs:
           path: ${{ env.DIST_RELEASE_FOLDER }}nebula-NebulaMultiplayerMod
 
       # Upload the API thunderstore artifact (in case automatic upload fails)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nebula-api-thunderstore
           path: ${{ env.DIST_RELEASE_FOLDER }}nebula-NebulaMultiplayerModApi
@@ -84,16 +69,17 @@ jobs:
       - id: getver
         run: |
           $ver = (Get-Content version.json | ConvertFrom-Json).version
-          echo "::set-output name=ver::$ver"
+          "ver=$ver" >> $env:GITHUB_OUTPUT
 
       # Create release
-      - uses: NebulaModTeam/release-action@v1
+      - uses: softprops/action-gh-release@v2
         with:
-          artifactErrorsFailBuild: true
-          bodyFile: "${{ env.DIST_RELEASE_FOLDER }}BODY.md"
-          artifacts: "${{ env.DIST_RELEASE_FOLDER }}Nebula_${{ steps.getver.outputs.ver }}.zip"
-          tag: v${{ steps.getver.outputs.ver }}
-          commit: ${{ github.event.base_ref }}
+          name: v${{ steps.getver.outputs.ver }}
+          body_path: ${{ env.DIST_RELEASE_FOLDER }}BODY.md
+          files: ${{ env.DIST_RELEASE_FOLDER }}Nebula_${{ steps.getver.outputs.ver }}.zip
+          fail_on_unmatched_files: true
+          tag_name: v${{ steps.getver.outputs.ver }}
+          target_commitish: ${{ github.sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
       
       # Get a short-lived NuGet API key
