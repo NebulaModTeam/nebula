@@ -31,6 +31,30 @@ public static class GameState
         return snapshot;
     }
 
+    public static Dictionary<int, int> Inventory()
+    {
+        var player = GameMain.mainPlayer;
+        var counts = new Dictionary<int, int>();
+        foreach (var grid in player.package.grids)
+        {
+            Count(counts, grid.itemId, grid.count);
+        }
+        foreach (var grid in player.deliveryPackage.grids)
+        {
+            Count(counts, grid.itemId, grid.count);
+        }
+        Count(counts, player.inhandItemId, player.inhandItemCount);
+        return counts;
+    }
+
+    private static void Count(Dictionary<int, int> counts, int itemId, int count)
+    {
+        if (itemId != 0 && count != 0)
+        {
+            counts[itemId] = (counts.TryGetValue(itemId, out var known) ? known : 0) + count;
+        }
+    }
+
     private static void AddGalaxy(Snapshot snapshot)
     {
         var area = Area(snapshot, "galaxy");

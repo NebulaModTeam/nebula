@@ -66,6 +66,12 @@ public class TakeErrors : Command<List<string>>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Item counts the local player carries: inventory, delivery package and hand.
+public class GetInventory : Command<Dictionary<int, int>>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 public class Quit : Command<Done>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);

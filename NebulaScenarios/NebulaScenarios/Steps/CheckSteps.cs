@@ -4,7 +4,7 @@ using Reqnroll;
 namespace NebulaScenarios.Steps;
 
 [Binding]
-public class CheckSteps(Game game)
+public class CheckSteps(Game game, Inventories inventories)
 {
     // Some effects follow a few ticks after the packet, e.g. drones.
     private static readonly TimeSpan settleTimeout = TimeSpan.FromSeconds(10);
@@ -36,6 +36,24 @@ public class CheckSteps(Game game)
         }
     }
 
+    [Then("^(host|client [A-Z]) (used|got) (\\d+) (.+?)(?: back)?$")]
+    public async Task ThenPeerUsedOrGot(string peer, string verb, int count, string item)
+    {
+        var expected = new Dictionary<int, int> { [Items.Id(item)] = verb == "used" ? -count : count };
+        await game.PassBarrier();
+        AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
+    }
+
+    [Then("no other inventory changed")]
+    public async Task ThenNoOtherInventoryChanged()
+    {
+        await game.PassBarrier();
+        foreach (var peer in game.Peers.Where(p => inventories.Actor == null || p != game.Peer(inventories.Actor)))
+        {
+            AssertChange([], await inventories.Change(peer), peer.Name);
+        }
+    }
+
     [Then("no peer logged an error")]
     public async Task ThenNoPeerLoggedAnError()
     {
@@ -47,4 +65,8 @@ public class CheckSteps(Game game)
         Assert.IsEmpty(errors, string.Join("\n", errors));
     }
 
+    private static void AssertChange(Dictionary<int, int> expected, Dictionary<int, int> actual, string peer)
+    {
+        Assert.AreEqual(Inventories.Format(expected), Inventories.Format(actual), $"inventory change of {peer}");
+    }
 }
