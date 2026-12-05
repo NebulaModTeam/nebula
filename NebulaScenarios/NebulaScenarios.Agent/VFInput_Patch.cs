@@ -1,0 +1,18 @@
+﻿#region
+
+using HarmonyLib;
+
+#endregion
+
+namespace NebulaScenarios.Agent;
+
+[HarmonyPatch(typeof(VFInput))]
+public static class VFInput_Patch
+{
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(VFInput._buildConfirm), MethodType.Getter)]
+    public static void _buildConfirm_Postfix(ref VFInput.InputValue __result)
+    {
+        Pointer.OverrideButton(ref __result);
+    }
+}
