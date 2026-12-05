@@ -17,7 +17,8 @@ public class ControlServer : IDisposable
 
     public ControlServer(int port, ICommandHandler handler)
     {
-        server = new WebSocketServer(IPAddress.Loopback, port);
+        // The sweep closes sessions that do not answer its ping within a second; .NET answers only while it receives.
+        server = new WebSocketServer(IPAddress.Loopback, port) { KeepClean = false };
         server.AddWebSocketService<ControlService>("/", service => service.Handler = handler);
         server.Start();
     }
