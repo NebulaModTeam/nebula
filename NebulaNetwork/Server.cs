@@ -110,6 +110,9 @@ public class Server : IServer
     // Placeholder until we implement Connected and Disconnected event on the socket level.
     internal void OnSocketDisconnection(INebulaConnection conn)
     {
+        // Packets the client sent before it left, e.g. its last PlayerMechaData, still need its player.
+        PacketProcessor.ProcessPacketQueue();
+
         Multiplayer.Session.NumPlayers -= 1;
         DiscordManager.UpdateRichPresence();
 
