@@ -12,6 +12,7 @@ public class LobbyResponse
         ResourceMultiplier = gameDesc.resourceMultiplier;
         IsPeaceMode = gameDesc.isPeaceMode;
         IsSandboxMode = gameDesc.isSandboxMode;
+        IsEnvDamageMode = gameDesc.isEnvDamageMode;
         CombatSettingsData = combatSettingsData;
         SavedThemeIds = gameDesc.savedThemeIds;
         ModsSettings = modsSettings;
@@ -26,6 +27,7 @@ public class LobbyResponse
     public float ResourceMultiplier { get; set; }
     public bool IsPeaceMode { get; set; }
     public bool IsSandboxMode { get; set; }
+    public bool IsEnvDamageMode { get; set; }
     public int[] SavedThemeIds { get; set; }
     public byte[] CombatSettingsData { get; set; }
     public byte[] ModsSettings { get; set; }

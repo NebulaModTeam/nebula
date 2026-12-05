@@ -47,6 +47,7 @@ public class HandshakeResponseProcessor : PacketProcessor<HandshakeResponse>
         gameDesc.SetForNewGame(packet.GalaxyAlgo, packet.GalaxySeed, packet.StarCount, 1, packet.ResourceMultiplier);
         gameDesc.isPeaceMode = packet.IsPeaceMode;
         gameDesc.isSandboxMode = packet.IsSandboxMode;
+        gameDesc.isEnvDamageMode = packet.IsEnvDamageMode;
         gameDesc.savedThemeIds = packet.SavedThemeIds;
         using (var p = new BinaryUtils.Reader(packet.CombatSettingsData))
         {

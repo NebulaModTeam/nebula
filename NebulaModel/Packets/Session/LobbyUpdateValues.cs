@@ -4,7 +4,7 @@ public class LobbyUpdateValues
 {
     public LobbyUpdateValues() { }
 
-    public LobbyUpdateValues(int galaxyAlgo, int galaxySeed, int starCount, float resourceMultiplier, bool isSandboxMode, bool isPeaceMode, CombatSettings combatSettings)
+    public LobbyUpdateValues(int galaxyAlgo, int galaxySeed, int starCount, float resourceMultiplier, bool isSandboxMode, bool isPeaceMode, bool isEnvDamageMode, CombatSettings combatSettings)
     {
         GalaxyAlgo = galaxyAlgo;
         GalaxySeed = galaxySeed;
@@ -12,6 +12,7 @@ public class LobbyUpdateValues
         ResourceMultiplier = resourceMultiplier;
         IsSandboxMode = isSandboxMode;
         IsPeaceMode = isPeaceMode;
+        IsEnvDamageMode = isEnvDamageMode;
         CombatAggressiveness = combatSettings.aggressiveness;
         CombatInitialLevel = combatSettings.initialLevel;
         CombatInitialGrowth = combatSettings.initialGrowth;
@@ -29,6 +30,7 @@ public class LobbyUpdateValues
     public float ResourceMultiplier { get; set; }
     public bool IsSandboxMode { get; set; }
     public bool IsPeaceMode { get; set; }
+    public bool IsEnvDamageMode { get; set; }
     public float CombatAggressiveness { get; set; }
     public float CombatInitialLevel { get; set; }
     public float CombatInitialGrowth { get; set; }
