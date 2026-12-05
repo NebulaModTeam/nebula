@@ -1,4 +1,5 @@
-﻿using NebulaScenarios.Contracts;
+﻿using System.Numerics;
+using NebulaScenarios.Contracts;
 using Reqnroll;
 
 namespace NebulaScenarios.Steps;
@@ -7,6 +8,7 @@ namespace NebulaScenarios.Steps;
 public class SessionSteps(Cluster cluster, Game game)
 {
     private static readonly TimeSpan loadTimeout = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan settleTimeout = TimeSpan.FromSeconds(10);
     private const int Seed = 1;
     private const int StarCount = 20;
 
@@ -41,6 +43,19 @@ public class SessionSteps(Cluster cluster, Game game)
         }
     }
 
+    [Given("^(host|client [A-Z]) stands (\\d+) m (east|north|west|south)$")]
+    public async Task GivenPeerStands(string peer, int meters, string direction)
+    {
+        var instance = game.Peer(peer);
+        var from = await Settle(instance);
+        var (east, north) = Compass.Offset(meters, direction);
+        await instance.Send(new MovePlayer { East = east, North = north });
+        var to = await Settle(instance);
+        // Along the ground: a new player starts in the air.
+        var moved = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(from), Vector3.Normalize(to)), -1f, 1f)) * to.Length();
+        Assert.AreEqual(meters, moved, 1f, $"distance {peer} moved");
+    }
+
     [StepArgumentTransformation("(.+)")]
     public static string[] Peers(string peers)
     {
@@ -62,6 +77,32 @@ public class SessionSteps(Cluster cluster, Game game)
             await client.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Client }, loadTimeout, "joined game");
         }
         await host.WaitFor(s => s.Joining == 0 && s.Connected == connected + 1, loadTimeout, $"{client.Name} connected");
+    }
+
+    // Until the player stops moving, e.g. after a fall.
+    private static async Task<Vector3> Settle(Instance instance)
+    {
+        var until = DateTime.UtcNow + settleTimeout;
+        var last = Position(await instance.Send(new GetStatus()));
+        while (true)
+        {
+            await Task.Delay(500);
+            var now = Position(await instance.Send(new GetStatus()));
+            if (Vector3.Distance(last, now) < 0.01f)
+            {
+                return now;
+            }
+            if (DateTime.UtcNow > until)
+            {
+                throw new TimeoutException($"{instance.Name} still moves after {settleTimeout}");
+            }
+            last = now;
+        }
+    }
+
+    private static Vector3 Position(Status status)
+    {
+        return new Vector3(status.Position[0], status.Position[1], status.Position[2]);
     }
 
     private static async Task ToMainMenu(Instance instance)

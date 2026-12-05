@@ -39,7 +39,7 @@ public class CheckSteps(Game game, Inventories inventories)
     [Then("^(host|client [A-Z]) (used|got) (\\d+) (.+?)(?: back)?$")]
     public async Task ThenPeerUsedOrGot(string peer, string verb, int count, string item)
     {
-        var expected = new Dictionary<int, int> { [Items.Id(item)] = verb == "used" ? -count : count };
+        var expected = new Dictionary<int, int> { [Protos.Items.Id(item)] = verb == "used" ? -count : count };
         await game.PassBarrier();
         AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
     }

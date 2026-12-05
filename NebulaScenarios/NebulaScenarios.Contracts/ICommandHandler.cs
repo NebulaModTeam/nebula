@@ -21,6 +21,8 @@ public interface ICommandHandler
     Done Handle(Quit command);
     int Handle(GiveItems command);
     Done Handle(UnlockItem command);
+    string Handle(UnlockTech command);
+    Done Handle(MovePlayer command);
     ActionResult Handle(SelectBuilding command);
     ActionResult Handle(ClickBuild command);
     ActionResult Handle(SelectDismantle command);
