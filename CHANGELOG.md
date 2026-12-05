@@ -1,5 +1,8 @@
 ## Changelog
 
+0.9.25:
+- Compatible with game version 0.10.35.29642
+
 0.9.24:
 - Compatible with game version 0.10.35.29145
 

@@ -46,7 +46,7 @@ public class GizmoManager : IDisposable
 
         indicatorPlanetId = 0;
         GameMain.mainPlayer.navigation.indicatorAstroId = 0;
-        GameMain.mainPlayer.navigation.indicatorMsgId = 0;
+        GameMain.mainPlayer.navigation.indicatorDoodadObjId = 0;
         GameMain.mainPlayer.navigation.indicatorEnemyId = 0;
     }
 
@@ -63,7 +63,7 @@ public class GizmoManager : IDisposable
 
         indicatorPlayerId = 0;
         GameMain.mainPlayer.navigation.indicatorAstroId = 0;
-        GameMain.mainPlayer.navigation.indicatorMsgId = 0;
+        GameMain.mainPlayer.navigation.indicatorDoodadObjId = 0;
         GameMain.mainPlayer.navigation.indicatorEnemyId = 0;
     }
 

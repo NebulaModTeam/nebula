@@ -13,6 +13,38 @@ namespace NebulaPatcher.Patches.Dynamic;
 internal class GameHistoryData_Patch
 {
     [HarmonyPostfix]
+    [HarmonyPatch(nameof(GameHistoryData.SetMessagePin))]
+    public static void SetMessagePin_Postfix(int __0, EPin __1)
+    {
+        SyncDoodadPin(EDoodadObjType.CosmicMessage, __0, __1);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(GameHistoryData.SetDFCommunicatorPin))]
+    public static void SetDFCommunicatorPin_Postfix(EPin __0)
+    {
+        SyncDoodadPin(EDoodadObjType.DFCommunicator, 0, __0);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(GameHistoryData.SetDoodadPin))]
+    public static void SetDoodadPin_Postfix(int __0, EPin __1)
+    {
+        SyncDoodadPin(EDoodadObjType.Doodad, __0, __1);
+    }
+
+    private static void SyncDoodadPin(EDoodadObjType objType, int id, EPin pin)
+    {
+        if (!Multiplayer.IsActive || Multiplayer.Session.History.IsIncomingRequest)
+        {
+            return;
+        }
+
+        var key = DoodadManager.GetObjKey(objType, id);
+        Multiplayer.Session.Network.SendPacket(new DoodadPinPacket(key, (int)pin));
+    }
+
+    [HarmonyPostfix]
     [HarmonyPatch(nameof(GameHistoryData.EnqueueTech))]
     public static void EnqueueTech_Postfix(int techId)
     {

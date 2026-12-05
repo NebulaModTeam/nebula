@@ -23,6 +23,7 @@ internal class LobbyUpdateValuesProcessor : PacketProcessor<LobbyUpdateValues>
         gameDesc.SetForNewGame(packet.GalaxyAlgo, packet.GalaxySeed, packet.StarCount, 1, packet.ResourceMultiplier);
         gameDesc.isSandboxMode = packet.IsSandboxMode;
         gameDesc.isPeaceMode = packet.IsPeaceMode;
+        gameDesc.isEnvDamageMode = packet.IsEnvDamageMode;
         if (!packet.IsPeaceMode)
         {
             gameDesc.combatSettings.aggressiveness = packet.CombatAggressiveness;

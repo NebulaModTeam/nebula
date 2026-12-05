@@ -184,7 +184,8 @@ internal class UIGalaxySelect_Patch
         // just remembered others cant be in game anyways when host ist still in lobby >.>
         var packet = new LobbyUpdateValues(__instance.gameDesc.galaxyAlgo, __instance.gameDesc.galaxySeed,
             __instance.gameDesc.starCount, __instance.gameDesc.resourceMultiplier,
-            __instance.gameDesc.isSandboxMode, __instance.gameDesc.isPeaceMode, __instance.gameDesc.combatSettings);
+            __instance.gameDesc.isSandboxMode, __instance.gameDesc.isPeaceMode, __instance.gameDesc.isEnvDamageMode,
+            __instance.gameDesc.combatSettings);
 
         var server = Multiplayer.Session.Server;
         var players = server.Players;

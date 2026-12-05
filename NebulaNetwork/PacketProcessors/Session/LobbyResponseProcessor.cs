@@ -43,6 +43,7 @@ internal class LobbyResponseProcessor : PacketProcessor<LobbyResponse>
         gameDesc.SetForNewGame(packet.GalaxyAlgo, packet.GalaxySeed, packet.StarCount, 1, packet.ResourceMultiplier);
         gameDesc.isPeaceMode = packet.IsPeaceMode;
         gameDesc.isSandboxMode = packet.IsSandboxMode;
+        gameDesc.isEnvDamageMode = packet.IsEnvDamageMode;
         gameDesc.savedThemeIds = new int[packet.SavedThemeIds.Length];
         Array.Copy(packet.SavedThemeIds, gameDesc.savedThemeIds, packet.SavedThemeIds.Length);
         using (var p = new BinaryUtils.Reader(packet.CombatSettingsData))

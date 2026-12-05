@@ -31,7 +31,7 @@ internal class PlanetReformProcessor : PacketProcessor<PlanetReformPacket>
             if (packet.IsReform)
             {
                 // Reform whole planet
-                planet.factory.PlanetReformAll(packet.Type, packet.Color, packet.Bury);
+                planet.factory.PlanetReformAll(packet.Type, packet.Color, packet.Bury, packet.KeepVeges);
             }
             else
             {

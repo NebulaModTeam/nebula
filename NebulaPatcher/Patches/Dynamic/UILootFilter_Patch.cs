@@ -19,10 +19,16 @@ public class UILootFilter_Patch
         if (!Multiplayer.IsActive) return;
 
         using var writer = new BinaryUtils.Writer();
-        writer.BinaryWriter.Write(GameMain.data.trashSystem.enemyDropBans.Count);
-        foreach (var itemId in GameMain.data.trashSystem.enemyDropBans)
+        writer.BinaryWriter.Write(GameMain.data.trashSystem.globalEnemyDropBans.Count);
+        foreach (var itemId in GameMain.data.trashSystem.globalEnemyDropBans)
         {
             writer.BinaryWriter.Write(itemId);
+        }
+        writer.BinaryWriter.Write(GameMain.data.trashSystem.customEnemyDropSettings.Count);
+        foreach (var setting in GameMain.data.trashSystem.customEnemyDropSettings)
+        {
+            writer.BinaryWriter.Write(setting.Key);
+            writer.BinaryWriter.Write(setting.Value);
         }
         Multiplayer.Session.Network.SendPacket(new TrashSystemLootFilterPacket(writer.CloseAndGetBytes()));
     }

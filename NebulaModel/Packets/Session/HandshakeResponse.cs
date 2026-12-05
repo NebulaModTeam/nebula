@@ -19,6 +19,7 @@ public class HandshakeResponse
         ResourceMultiplier = gameDesc.resourceMultiplier;
         IsPeaceMode = gameDesc.isPeaceMode;
         IsSandboxMode = gameDesc.isSandboxMode;
+        IsEnvDamageMode = gameDesc.isEnvDamageMode;
         SavedThemeIds = gameDesc.savedThemeIds;
         CombatSettingsData = combatSettingsData;
         IsNewPlayer = isNewPlayer;
@@ -36,6 +37,7 @@ public class HandshakeResponse
     public float ResourceMultiplier { get; set; }
     public bool IsPeaceMode { get; set; }
     public bool IsSandboxMode { get; set; }
+    public bool IsEnvDamageMode { get; set; }
     public int[] SavedThemeIds { get; set; }
     public byte[] CombatSettingsData { get; set; }
     public bool IsNewPlayer { get; set; }

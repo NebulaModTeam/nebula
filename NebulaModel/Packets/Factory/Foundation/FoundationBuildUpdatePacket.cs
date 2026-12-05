@@ -11,12 +11,14 @@ public class FoundationBuildUpdatePacket
 {
     public FoundationBuildUpdatePacket() { }
 
-    public FoundationBuildUpdatePacket(Vector3 center, float radius, int reformSize, bool veinBuried, float fade0)
+    public FoundationBuildUpdatePacket(Vector3 center, float radius, int reformSize, bool veinBuried, float fade0,
+        bool keepVeges = false)
     {
         Radius = radius;
         ReformSize = reformSize;
         VeinBuried = veinBuried;
         Fade0 = fade0;
+        KeepVeges = keepVeges;
         //Assume FlattenTerrainReform are all called in BuildTool_Reform
         var btr = GameMain.mainPlayer.controller.actionBuild.reformTool;
         ReformType = btr?.brushType ?? -1;
@@ -44,6 +46,7 @@ public class FoundationBuildUpdatePacket
     public int ReformMode { get; set; }
     public int ReformSize { get; set; }
     public bool VeinBuried { get; set; }
+    public bool KeepVeges { get; set; }
     public float Fade0 { get; set; }
     public int ReformType { get; set; }
     public int ReformColor { get; set; }
