@@ -1,7 +1,9 @@
 ﻿#region
 
 using System;
+using System.Collections.Concurrent;
 using BepInEx;
+using BepInEx.Logging;
 using UnityEngine;
 
 #endregion
@@ -16,10 +18,15 @@ public class ScenarioAgent : BaseUnityPlugin
 {
     private const string PluginId = "dsp.nebula-multiplayer.scenario-agent";
 
+    private static readonly ConcurrentQueue<Action> mainThreadQueue = new();
+    private ControlServer controlServer;
+
     public static string InstanceName { get; private set; }
+    public static ManualLogSource Log { get; private set; }
 
     private void Awake()
     {
+        Log = Logger;
         if (!int.TryParse(GetArg("-scenario-agent"), out var port))
         {
             Logger.LogInfo("No -scenario-agent PORT given, staying inactive");
@@ -31,7 +38,26 @@ public class ScenarioAgent : BaseUnityPlugin
         // Peers that lose focus must keep simulating.
         Application.runInBackground = true;
         Screen.SetResolution(960, 540, FullScreenMode.Windowed);
+        controlServer = new ControlServer(port, new CommandHandler());
         Logger.LogInfo($"Scenario agent {InstanceName} on port {port}");
+    }
+
+    private void Update()
+    {
+        while (mainThreadQueue.TryDequeue(out var action))
+        {
+            action();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        controlServer?.Dispose();
+    }
+
+    public static void RunOnMainThread(Action action)
+    {
+        mainThreadQueue.Enqueue(action);
     }
 
     private static string GetArg(string name)
