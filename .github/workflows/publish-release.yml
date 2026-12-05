@@ -72,7 +72,7 @@ jobs:
           "ver=$ver" >> $env:GITHUB_OUTPUT
 
       # Create release
-      - uses: softprops/action-gh-release@v2
+      - uses: NebulaModTeam/action-gh-release@v3
         with:
           name: v${{ steps.getver.outputs.ver }}
           body_path: ${{ env.DIST_RELEASE_FOLDER }}BODY.md
