@@ -14,4 +14,9 @@ public class ActionResult
 {
     public Outcome Outcome { get; set; }
     public string Reason { get; set; }
+
+    public static ActionResult Of(Outcome outcome, string reason = null)
+    {
+        return new ActionResult { Outcome = outcome, Reason = reason };
+    }
 }
