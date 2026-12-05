@@ -37,7 +37,7 @@ public class SessionSteps(Cluster cluster, Game game)
         await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
         foreach (var client in instances.Skip(1))
         {
-            await Join(client);
+            await Join(host, client);
         }
     }
 
@@ -48,9 +48,11 @@ public class SessionSteps(Cluster cluster, Game game)
         return names[0] == "host" ? names : throw new ArgumentException($"The host comes first: {peers}");
     }
 
-    // Only a player new to this game passes the lobby, to pick a birth planet.
-    private async Task Join(Instance client)
+    // Only a player new to this game passes the lobby, to pick a birth planet. Joined once the host counts it
+    // as connected: until then the host sends it nothing.
+    private async Task Join(Instance host, Instance client)
     {
+        var connected = (await host.Send(new GetStatus())).Connected;
         await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
         var status = await client.WaitFor(s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client }, loadTimeout,
             "lobby or game");
@@ -59,6 +61,7 @@ public class SessionSteps(Cluster cluster, Game game)
             await client.Send(new StartGame());
             await client.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Client }, loadTimeout, "joined game");
         }
+        await host.WaitFor(s => s.Joining == 0 && s.Connected == connected + 1, loadTimeout, $"{client.Name} connected");
     }
 
     private static async Task ToMainMenu(Instance instance)
