@@ -23,6 +23,8 @@ public class CommandHandler : ICommandHandler
             LocalPlanetId = GameMain.localPlanet?.id ?? 0,
             Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
             Connected = players?.Connected.Count ?? 0,
+            HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
+            Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name
         };
     }
 
@@ -77,6 +79,37 @@ public class CommandHandler : ICommandHandler
         // After this reply went out.
         ScenarioAgent.RunOnMainThread(Application.Quit);
         return new Done();
+    }
+
+    public int Handle(GiveItems command)
+    {
+        return Setup.GiveItems(command.ItemId, command.Count);
+    }
+
+    public Done Handle(UnlockItem command)
+    {
+        Setup.UnlockItem(command.ItemId);
+        return new Done();
+    }
+
+    public ActionResult Handle(SelectBuilding command)
+    {
+        return Building.Select(command.ItemId);
+    }
+
+    public ActionResult Handle(ClickBuild command)
+    {
+        return Building.Click(command.East, command.North);
+    }
+
+    public ActionResult Handle(SelectDismantle command)
+    {
+        return Building.SelectDismantle();
+    }
+
+    public ActionResult Handle(ClickObject command)
+    {
+        return Building.ClickObject(command.ItemId, command.Index);
     }
 
     private static Phase GetPhase()

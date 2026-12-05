@@ -1,0 +1,35 @@
+﻿namespace NebulaScenarios.Contracts;
+
+// Player actions: what a player can try through the UI. A refusal by the game is a valid result.
+
+// Picks a building from the build menu into the hand.
+public class SelectBuilding : Command<ActionResult>
+{
+    public int ItemId { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Switches the build menu to dismantling.
+public class SelectDismantle : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// One click of the dismantle or upgrade tool on the Index-th building of ItemId on the local planet, by entity id.
+public class ClickObject : Command<ActionResult>
+{
+    public int ItemId { get; set; }
+    public int Index { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// One click of the build tool on the ground, East and North meters away from the player.
+public class ClickBuild : Command<ActionResult>
+{
+    public float East { get; set; }
+    public float North { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
