@@ -45,7 +45,12 @@ public static class Menu
             Click("Galaxy Select/cancel-button");
             return;
         }
-        var escMenu = UIRoot.instance.uiGame.escMenu;
+        var uiGame = UIRoot.instance.uiGame;
+        // The first Esc shuts the open windows. Without it the game keeps the inspected station into the next game,
+        // and that game's station with the same id does not open on the first click.
+        uiGame.ShutPlayerInventory();
+        uiGame.ShutAllFunctionWindow();
+        var escMenu = uiGame.escMenu;
         escMenu._Open();
         // Exit to main menu
         escMenu.button5.onClick.Invoke();
