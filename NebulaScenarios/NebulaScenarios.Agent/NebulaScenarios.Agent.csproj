@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net472</TargetFramework>
+        <!-- Not into the game: the runner's launcher copies it into each test instance. -->
+        <OutputPath>bin\</OutputPath>
+        <!-- Everything but our own assemblies is loaded by the game or Nebula already. -->
+        <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+        <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\NebulaAPI\NebulaAPI.csproj" Private="false" />
+        <ProjectReference Include="..\..\NebulaModel\NebulaModel.csproj" Private="false" />
+        <ProjectReference Include="..\..\NebulaWorld\NebulaWorld.csproj" Private="false" />
+        <ProjectReference Include="..\..\NebulaPatcher\NebulaPatcher.csproj" Private="false" />
+        <ProjectReference Include="..\..\dep\websocket-sharp\websocket-sharp\websocket-sharp.csproj" Private="false" />
+        <Reference Update="Unity.TextMeshPro" Private="false" />
+    </ItemGroup>
+</Project>
