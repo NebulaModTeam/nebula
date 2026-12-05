@@ -44,11 +44,12 @@ public class CheckSteps(Game game, Inventories inventories)
         AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
     }
 
-    [Then("no other inventory changed")]
-    public async Task ThenNoOtherInventoryChanged()
+    [Then("^no (other inventory|inventory) changed$")]
+    public async Task ThenNoInventoryChanged(string which)
     {
         await game.PassBarrier();
-        foreach (var peer in game.Peers.Where(p => inventories.Actor == null || p != game.Peer(inventories.Actor)))
+        var actor = which == "other inventory" && inventories.Actor != null ? game.Peer(inventories.Actor) : null;
+        foreach (var peer in game.Peers.Where(p => p != actor))
         {
             AssertChange([], await inventories.Change(peer), peer.Name);
         }
