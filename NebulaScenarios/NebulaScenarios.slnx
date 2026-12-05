@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="NebulaScenarios/NebulaScenarios.csproj" />
   <Project Path="NebulaScenarios.Agent/NebulaScenarios.Agent.csproj" />
   <Project Path="NebulaScenarios.Contracts/NebulaScenarios.Contracts.csproj" />
 </Solution>
