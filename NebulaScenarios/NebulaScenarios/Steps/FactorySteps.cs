@@ -38,10 +38,10 @@ public class FactorySteps(Game game)
     {
         var instance = game.Peer(peer);
         var itemId = Protos.Items.Id(item);
-        Expect(await instance.Send(new SelectBuilding { ItemId = itemId }), $"{peer} selects {item}");
+        await instance.Do(new SelectBuilding { ItemId = itemId }, $"{peer} selects {item}");
         await instance.WaitFor(s => s.HandItem == itemId && s.Tool == "BuildTool_Click", toolTimeout, "build tool");
         var (east, north) = Compass.Offset(meters, direction);
-        Expect(await instance.Send(new ClickBuild { East = east, North = north }), $"{peer} builds {item}");
+        await instance.Do(new ClickBuild { East = east, North = north }, $"{peer} builds {item}");
     }
 
     [Given("^(host|client [A-Z]) has built an? (.+) (\\d+) m (east|north|west|south)$")]
@@ -102,13 +102,8 @@ public class FactorySteps(Game game)
     private async Task ClickObject(string peer, string item, Command<ActionResult> select, string tool, string verb)
     {
         var instance = game.Peer(peer);
-        Expect(await instance.Send(select), $"{peer} selects {tool}");
+        await instance.Do(select, $"{peer} selects {tool}");
         await instance.WaitFor(s => s.Tool == tool, toolTimeout, tool);
-        Expect(await instance.Send(new ClickObject { ItemId = Protos.Items.Id(item) }), $"{peer} {verb} {item}");
-    }
-
-    private static void Expect(ActionResult result, string what)
-    {
-        Assert.AreEqual(Outcome.Done, result.Outcome, $"{what}: {result.Reason}");
+        await instance.Do(new ClickObject { ItemId = Protos.Items.Id(item) }, $"{peer} {verb} {item}");
     }
 }
