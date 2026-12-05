@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+    <!-- The agent runs inside the game and builds like the Nebula projects; runner and contracts do not. -->
+    <Import Project="..\Directory.Build.props" Condition="'$(MSBuildProjectName)' == 'NebulaScenarios.Agent'"/>
+</Project>
