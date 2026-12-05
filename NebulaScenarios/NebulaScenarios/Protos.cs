@@ -5,7 +5,9 @@ public sealed class Protos(string kind, Dictionary<string, int> ids)
 {
     public static readonly Protos Items = new("item", new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Tesla tower"] = 2201
+        ["Tesla tower"] = 2201,
+        ["Assembling machine Mk.I"] = 2303,
+        ["Assembling machine Mk.II"] = 2304
     });
 
     public static readonly Protos Techs = new("tech", new(StringComparer.OrdinalIgnoreCase)

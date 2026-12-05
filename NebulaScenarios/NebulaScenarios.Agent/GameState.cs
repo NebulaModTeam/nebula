@@ -50,6 +50,21 @@ public static class GameState
         return counts;
     }
 
+    public static Dictionary<int, int> Buildings()
+    {
+        var counts = new Dictionary<int, int>();
+        var factory = GameMain.localPlanet?.factory;
+        for (var i = 1; i < (factory?.entityCursor ?? 0); i++)
+        {
+            ref var entity = ref factory.entityPool[i];
+            if (entity.id == i)
+            {
+                Count(counts, entity.protoId, 1);
+            }
+        }
+        return counts;
+    }
+
     private static void Count(Dictionary<int, int> counts, int itemId, int count)
     {
         if (itemId != 0 && count != 0)

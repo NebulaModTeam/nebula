@@ -114,6 +114,11 @@ public class CommandHandler : ICommandHandler
         return UiState.Capture();
     }
 
+    public Dictionary<int, int> Handle(GetBuildings command)
+    {
+        return GameState.Buildings();
+    }
+
     public ActionResult Handle(SelectBuilding command)
     {
         return Building.Select(command.ItemId);
@@ -127,6 +132,11 @@ public class CommandHandler : ICommandHandler
     public ActionResult Handle(SelectDismantle command)
     {
         return Building.SelectDismantle();
+    }
+
+    public ActionResult Handle(SelectUpgrade command)
+    {
+        return Building.SelectUpgrade();
     }
 
     public ActionResult Handle(ClickObject command)

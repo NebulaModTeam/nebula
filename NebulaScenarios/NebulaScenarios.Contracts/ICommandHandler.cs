@@ -24,8 +24,10 @@ public interface ICommandHandler
     string Handle(UnlockTech command);
     Done Handle(MovePlayer command);
     Ui Handle(GetUi command);
+    Dictionary<int, int> Handle(GetBuildings command);
     ActionResult Handle(SelectBuilding command);
     ActionResult Handle(ClickBuild command);
     ActionResult Handle(SelectDismantle command);
+    ActionResult Handle(SelectUpgrade command);
     ActionResult Handle(ClickObject command);
 }

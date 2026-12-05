@@ -1,4 +1,5 @@
-﻿using NebulaScenarios.Contracts;
+﻿using System.Text.RegularExpressions;
+using NebulaScenarios.Contracts;
 using Reqnroll;
 
 namespace NebulaScenarios.Steps;
@@ -36,10 +37,18 @@ public class CheckSteps(Game game, Inventories inventories)
         }
     }
 
-    [Then("^(host|client [A-Z]) (used|got) (\\d+) (.+?)(?: back)?$")]
-    public async Task ThenPeerUsedOrGot(string peer, string verb, int count, string item)
+    // e.g. "used 1 Assembling machine Mk.II and got 1 Assembling machine Mk.I back"
+    [Then("^(host|client [A-Z]) ((?:used|got) .+)$")]
+    public async Task ThenPeerUsedOrGot(string peer, string changes)
     {
-        var expected = new Dictionary<int, int> { [Protos.Items.Id(item)] = verb == "used" ? -count : count };
+        var expected = new Dictionary<int, int>();
+        foreach (var change in changes.Split(" and "))
+        {
+            var match = Regex.Match(change, "^(used|got) (\\d+) (.+?)(?: back)?$");
+            Assert.IsTrue(match.Success, $"Not an inventory change: {change}");
+            var count = int.Parse(match.Groups[2].Value);
+            expected[Protos.Items.Id(match.Groups[3].Value)] = match.Groups[1].Value == "used" ? -count : count;
+        }
         await game.PassBarrier();
         AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
     }

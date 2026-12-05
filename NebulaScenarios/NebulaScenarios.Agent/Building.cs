@@ -58,6 +58,26 @@ public static class Building
         return menu.isDismantleMode ? Result(Outcome.Done) : Result(Outcome.Rejected, "no dismantle mode");
     }
 
+    public static ActionResult SelectUpgrade()
+    {
+        var menu = UIRoot.instance.uiGame.buildMenu;
+        if (!menu.isUpgradeMode)
+        {
+            menu.OnCategoryButtonClick(11);
+        }
+        if (!menu.isUpgradeMode)
+        {
+            return Result(Outcome.Rejected, "no upgrade mode");
+        }
+        // The level button cycles through +1, +2, +3, -1, -2, -3.
+        var tool = GameMain.mainPlayer.controller.actionBuild.upgradeTool;
+        for (var i = 0; i < 6 && tool.upgradeLevel != 1; i++)
+        {
+            menu.OnUXLevelButtonClick(0);
+        }
+        return tool.upgradeLevel == 1 ? Result(Outcome.Done) : Result(Outcome.Rejected, $"upgrade level {tool.upgradeLevel}");
+    }
+
     public static ActionResult ClickObject(int itemId, int index)
     {
         var actionBuild = GameMain.mainPlayer.controller.actionBuild;
