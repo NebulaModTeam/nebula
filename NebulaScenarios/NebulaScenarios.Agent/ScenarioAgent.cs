@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using BepInEx;
 using BepInEx.Logging;
+using HarmonyLib;
 using UnityEngine;
 
 #endregion
@@ -35,6 +36,7 @@ public class ScenarioAgent : BaseUnityPlugin
         }
         InstanceName = GetArg("-scenario-name") ?? $"agent{port}";
         NebulaModel.Config.Options.Nickname = InstanceName;
+        Harmony.CreateAndPatchAll(typeof(ScenarioAgent).Assembly, PluginId);
 
         // Peers that lose focus must keep simulating.
         Application.runInBackground = true;
