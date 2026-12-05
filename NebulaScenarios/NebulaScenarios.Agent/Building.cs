@@ -1,0 +1,108 @@
+﻿#region
+
+using System.Linq;
+using NebulaScenarios.Contracts;
+using UnityEngine;
+
+#endregion
+
+namespace NebulaScenarios.Agent;
+
+// Builds as a player does: build menu, then a click of the build tool.
+public static class Building
+{
+    public static ActionResult Select(int itemId)
+    {
+        var item = LDB.items.Select(itemId);
+        if (item == null || item.BuildIndex <= 0)
+        {
+            return Result(Outcome.Missing, $"item {itemId} is not in the build menu");
+        }
+        var menu = UIRoot.instance.uiGame.buildMenu;
+        if (menu.currentCategory != item.BuildIndex / 100)
+        {
+            menu.OnCategoryButtonClick(item.BuildIndex / 100);
+        }
+        menu.OnChildButtonClick(item.BuildIndex % 100);
+        return GameMain.mainPlayer.inhandItemId == itemId
+            ? Result(Outcome.Done)
+            : Result(Outcome.Rejected, $"{GameMain.mainPlayer.package.GetItemCount(itemId)} in inventory, " +
+                                       $"unlocked {GameMain.history.ItemUnlocked(itemId)}");
+    }
+
+    public static ActionResult Click(float east, float north)
+    {
+        var player = GameMain.mainPlayer;
+        var actionBuild = player.controller.actionBuild;
+        var tool = actionBuild.clickTool;
+        if (actionBuild.activeTool != tool)
+        {
+            return Result(Outcome.Missing, $"build tool {actionBuild.activeTool?.GetType().Name ?? "none"} is active");
+        }
+        var target = player.position + Maths.SphericalRotation(player.position, 0f) * new Vector3(east, 0f, north);
+        Pointer.Click(tool, Pointer.Above(target));
+        if (!tool.cursorValid)
+        {
+            return Result(Outcome.Rejected, "no ground at the cursor");
+        }
+        var refused = tool.buildPreviews.Select(p => p.condition).Where(c => c != EBuildCondition.Ok).Distinct().ToList();
+        return refused.Count == 0 ? Result(Outcome.Done) : Result(Outcome.Rejected, string.Join(", ", refused));
+    }
+
+    public static ActionResult SelectDismantle()
+    {
+        var menu = UIRoot.instance.uiGame.buildMenu;
+        if (!menu.isDismantleMode)
+        {
+            menu.OnCategoryButtonClick(10);
+        }
+        return menu.isDismantleMode ? Result(Outcome.Done) : Result(Outcome.Rejected, "no dismantle mode");
+    }
+
+    public static ActionResult ClickObject(int itemId, int index)
+    {
+        var actionBuild = GameMain.mainPlayer.controller.actionBuild;
+        var tool = actionBuild.activeTool;
+        if (tool != actionBuild.dismantleTool && tool != actionBuild.upgradeTool)
+        {
+            return Result(Outcome.Missing, $"build tool {tool?.GetType().Name ?? "none"} is active");
+        }
+        var factory = GameMain.localPlanet?.factory;
+        var objIds = factory == null
+            ? []
+            : Enumerable.Range(1, factory.entityCursor - 1)
+                .Where(i => factory.entityPool[i].id == i && factory.entityPool[i].protoId == itemId)
+                .ToList();
+        if (index >= objIds.Count)
+        {
+            return Result(Outcome.Missing, $"{objIds.Count} buildings of item {itemId} on the local planet");
+        }
+        ActionResult result;
+        using (var pointer = new Pointer(Pointer.Above(factory.entityPool[objIds[index]].pos)))
+        {
+            // The tools act on the press and clear their previews then; read them while hovering before.
+            pointer.Hover(tool);
+            var target = tool.buildPreviews.FirstOrDefault(p => p.objId == objIds[index]);
+            result = target == null ? Result(Outcome.Rejected, $"building {objIds[index]} not under the cursor, {Seen(tool)}")
+                : target.condition != EBuildCondition.Ok ? Result(Outcome.Rejected, target.condition.ToString())
+                : Result(Outcome.Done);
+            pointer.Press(tool);
+            pointer.Release(tool);
+        }
+        return result;
+    }
+
+    private static string Seen(BuildTool tool)
+    {
+        var raycast = tool.controller.cmd.raycast;
+        var hits = raycast == null
+            ? "no raycast"
+            : string.Join(" ", raycast.castAll.Take(raycast.castAllCount).Select(h => $"{h.objType} {h.objId}"));
+        return $"raycast hits [{hits}], previews [{string.Join(" ", tool.buildPreviews.Select(p => p.objId))}]";
+    }
+
+    private static ActionResult Result(Outcome outcome, string reason = null)
+    {
+        return new ActionResult { Outcome = outcome, Reason = reason };
+    }
+}

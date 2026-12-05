@@ -25,4 +25,7 @@ public class Status
     // Host only: clients in the lobby or loading, and clients fully in the game
     public int Joining { get; set; }
     public int Connected { get; set; }
+    public int HandItem { get; set; }
+    // Active build tool type, e.g. BuildTool_Click
+    public string Tool { get; set; }
 }
