@@ -78,6 +78,12 @@ public class GetBuildings : Command<Dictionary<int, int>>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Settings of the first station on the local planet, e.g. "slot 1 max" -> "1000".
+public class GetStation : Command<Dictionary<string, string>>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 public class Quit : Command<Done>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);

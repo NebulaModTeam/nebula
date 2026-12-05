@@ -31,6 +31,21 @@ public class ClickObject : Command<ActionResult>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Opens the window of the first station on the local planet, as clicking it does.
+public class OpenStation : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Changes a setting in the open station window through its controls, by the names and values GetStation uses.
+public class ChangeStation : Command<ActionResult>
+{
+    public string Setting { get; set; }
+    public string Value { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 // One click of the build tool on the ground, East and North meters away from the player.
 public class ClickBuild : Command<ActionResult>
 {
