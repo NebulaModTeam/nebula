@@ -18,3 +18,20 @@ public class UnlockItem : Command<Done>
 
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
+
+// Unlocks the tech with its prerequisites; returns its name in the game's language. Host only.
+public class UnlockTech : Command<string>
+{
+    public int TechId { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Teleports the local player along the ground of the local planet.
+public class MovePlayer : Command<Done>
+{
+    public float East { get; set; }
+    public float North { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}

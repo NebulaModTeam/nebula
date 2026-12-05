@@ -21,6 +21,7 @@ public class CommandHandler : ICommandHandler
             Phase = GetPhase(),
             Role = !Multiplayer.IsActive ? Role.None : Multiplayer.Session.LocalPlayer.IsHost ? Role.Host : Role.Client,
             LocalPlanetId = GameMain.localPlanet?.id ?? 0,
+            Position = GameMain.mainPlayer == null ? null : Surface.ToArray(GameMain.mainPlayer.position),
             Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
             Connected = players?.Connected.Count ?? 0,
             HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
@@ -94,6 +95,17 @@ public class CommandHandler : ICommandHandler
     public Done Handle(UnlockItem command)
     {
         Setup.UnlockItem(command.ItemId);
+        return new Done();
+    }
+
+    public string Handle(UnlockTech command)
+    {
+        return Setup.UnlockTech(command.TechId);
+    }
+
+    public Done Handle(MovePlayer command)
+    {
+        Setup.MovePlayer(command.East, command.North);
         return new Done();
     }
 

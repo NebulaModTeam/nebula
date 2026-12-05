@@ -37,6 +37,6 @@ public class Inventories(Game game)
     {
         return change.Count == 0
             ? "nothing"
-            : string.Join(", ", change.OrderBy(c => c.Key).Select(c => $"{c.Value:+0;-0} {Items.Name(c.Key)}"));
+            : string.Join(", ", change.OrderBy(c => c.Key).Select(c => $"{c.Value:+0;-0} {Protos.Items.Name(c.Key)}"));
     }
 }

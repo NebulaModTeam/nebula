@@ -39,8 +39,7 @@ public static class Building
         {
             return Result(Outcome.Missing, $"build tool {actionBuild.activeTool?.GetType().Name ?? "none"} is active");
         }
-        var target = player.position + Maths.SphericalRotation(player.position, 0f) * new Vector3(east, 0f, north);
-        Pointer.Click(tool, Pointer.Above(target));
+        Pointer.Click(tool, Pointer.Above(Surface.Offset(east, north)));
         if (!tool.cursorValid)
         {
             return Result(Outcome.Rejected, "no ground at the cursor");

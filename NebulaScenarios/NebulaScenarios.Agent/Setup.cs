@@ -30,4 +30,22 @@ public static class Setup
         // What the sandbox tech tree does
         history.UnlockTechUnlimitedWithAllPre(tech.ID);
     }
+
+    public static string UnlockTech(int techId)
+    {
+        var tech = LDB.techs.Select(techId) ?? throw new ArgumentException($"No tech {techId}");
+        GameMain.history.UnlockTechUnlimitedWithAllPre(techId);
+        return tech.name;
+    }
+
+    // The globe map's teleport; the player lands after a short fall.
+    public static void MovePlayer(float east, float north)
+    {
+        var player = GameMain.mainPlayer;
+        if (player.planetData == null)
+        {
+            throw new InvalidOperationException("The local player is not on a planet");
+        }
+        UIRoot.instance.uiGame.globemap.LocalPlanetTeleport(Surface.Offset(east, north).normalized * player.position.magnitude);
+    }
 }
