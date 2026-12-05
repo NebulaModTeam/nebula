@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using System.Text;
+using System.Security.Cryptography;
 using Discord;
 using NebulaModel;
 using NebulaModel.Logger;
@@ -20,9 +20,7 @@ public static class DiscordManager
 
     private static Activity activity;
 
-    private static readonly Random random = new();
-
-    private static int SecretLength => 128;
+    private const int SecretLength = 128;
 
     public static void Setup(ActivityManager.ActivityJoinHandler activityJoinHandler)
     {
@@ -140,9 +138,12 @@ public static class DiscordManager
 
     public static string CreateSecret()
     {
-        var bytes = new byte[SecretLength];
-        random.NextBytes(bytes);
-        return Encoding.UTF8.GetString(bytes);
+        var bytes = new byte[SecretLength * 3 / 4];
+        using (var randomNumberGenerator = RandomNumberGenerator.Create())
+        {
+            randomNumberGenerator.GetBytes(bytes);
+        }
+        return Convert.ToBase64String(bytes);
     }
 
     public static void Cleanup()
