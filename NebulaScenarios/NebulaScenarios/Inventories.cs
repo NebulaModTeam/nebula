@@ -2,7 +2,7 @@
 
 namespace NebulaScenarios;
 
-// Check C4: every peer's inventory before the current action, to compare against after it.
+// Check C4: every peer's inventory before the current When block, to compare against after it.
 public class Inventories(Game game)
 {
     private Dictionary<string, Dictionary<int, int>> before = [];

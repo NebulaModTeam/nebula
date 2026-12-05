@@ -19,15 +19,18 @@ public class Game
                throw new ArgumentException($"{name} is not in this game");
     }
 
-    // One barrier from each peer through the host to all, so everything any peer sent before is processed everywhere.
+    // One barrier from each peer in the game through the host to all, so everything any peer sent before is
+    // processed everywhere. Peers that left are skipped.
     public async Task PassBarrier()
     {
-        var id = (await Task.WhenAll(Peers.Select(p => p.Send(new GetBarrier())))).Max();
-        foreach (var sender in Peers)
+        var statuses = await Task.WhenAll(Peers.Select(p => p.Send(new GetStatus())));
+        var present = Peers.Where((_, i) => statuses[i].Phase == Phase.InGame).ToArray();
+        var id = (await Task.WhenAll(present.Select(p => p.Send(new GetBarrier())))).Max();
+        foreach (var sender in present)
         {
             await sender.Send(new SendBarrier { Id = ++id });
             var until = DateTime.UtcNow + barrierTimeout;
-            foreach (var peer in Peers)
+            foreach (var peer in present)
             {
                 while (await peer.Send(new GetBarrier()) < id)
                 {

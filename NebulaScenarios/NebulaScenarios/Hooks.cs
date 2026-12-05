@@ -16,16 +16,20 @@ public class Hooks(IObjectContainer container)
         container.RegisterInstanceAs(cluster ??= new Cluster(LauncherConfig.Load()));
     }
 
-    // The subject of a When step acts, e.g. "client A builds ...".
+    private bool inWhen;
+
+    // Before the first step of each When block; its subject acts, e.g. "client A builds ...".
     [BeforeStep]
     public async Task RecordInventories(ScenarioContext scenario, Inventories inventories)
     {
         var step = scenario.StepContext.StepInfo;
-        if (step.StepDefinitionType == StepDefinitionType.When)
+        var when = step.StepDefinitionType == StepDefinitionType.When;
+        if (when && !inWhen)
         {
             var actor = Regex.Match(step.Text, "^(host|client [A-Z]) ");
             await inventories.Record(actor.Success ? actor.Groups[1].Value : null);
         }
+        inWhen = when;
     }
 
     [AfterTestRun]
