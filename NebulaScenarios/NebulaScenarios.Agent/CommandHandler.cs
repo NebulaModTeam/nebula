@@ -74,6 +74,11 @@ public class CommandHandler : ICommandHandler
         return ScenarioAgent.Errors.Take();
     }
 
+    public Dictionary<int, int> Handle(GetInventory command)
+    {
+        return GameState.Inventory();
+    }
+
     public Done Handle(Quit command)
     {
         // After this reply went out.

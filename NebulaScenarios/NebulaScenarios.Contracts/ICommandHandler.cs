@@ -17,6 +17,7 @@ public interface ICommandHandler
     Done Handle(SendBarrier command);
     int Handle(GetBarrier command);
     List<string> Handle(TakeErrors command);
+    Dictionary<int, int> Handle(GetInventory command);
     Done Handle(Quit command);
     int Handle(GiveItems command);
     Done Handle(UnlockItem command);

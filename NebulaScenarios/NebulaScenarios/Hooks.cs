@@ -1,4 +1,6 @@
-﻿using Reqnroll;
+﻿using System.Text.RegularExpressions;
+using Reqnroll;
+using Reqnroll.Bindings;
 using Reqnroll.BoDi;
 
 namespace NebulaScenarios;
@@ -12,6 +14,18 @@ public class Hooks(IObjectContainer container)
     public void RegisterCluster()
     {
         container.RegisterInstanceAs(cluster ??= new Cluster(LauncherConfig.Load()));
+    }
+
+    // The subject of a When step acts, e.g. "client A builds ...".
+    [BeforeStep]
+    public async Task RecordInventories(ScenarioContext scenario, Inventories inventories)
+    {
+        var step = scenario.StepContext.StepInfo;
+        if (step.StepDefinitionType == StepDefinitionType.When)
+        {
+            var actor = Regex.Match(step.Text, "^(host|client [A-Z]) ");
+            await inventories.Record(actor.Success ? actor.Groups[1].Value : null);
+        }
     }
 
     [AfterTestRun]
