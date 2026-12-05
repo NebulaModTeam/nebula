@@ -23,6 +23,7 @@ public interface ICommandHandler
     Done Handle(UnlockItem command);
     string Handle(UnlockTech command);
     Done Handle(MovePlayer command);
+    Ui Handle(GetUi command);
     ActionResult Handle(SelectBuilding command);
     ActionResult Handle(ClickBuild command);
     ActionResult Handle(SelectDismantle command);

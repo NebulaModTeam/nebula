@@ -54,6 +54,18 @@ public class CheckSteps(Game game, Inventories inventories)
         }
     }
 
+    [Then("every peer shows one chat window and one minimap name per other player")]
+    public async Task ThenEveryPeerShowsOneChatWindowAndMinimapNames()
+    {
+        foreach (var peer in game.Peers)
+        {
+            var ui = await peer.Send(new GetUi());
+            Assert.AreEqual(1, ui.ChatWindows, $"chat windows of {peer.Name}");
+            Assert.AreEqual(game.Peers.Length - 1, ui.OtherPlayers, $"other players {peer.Name} sees");
+            Assert.AreEqual(ui.OtherPlayers, ui.MinimapNames, $"minimap names of {peer.Name}");
+        }
+    }
+
     [Then("no peer logged an error")]
     public async Task ThenNoPeerLoggedAnError()
     {

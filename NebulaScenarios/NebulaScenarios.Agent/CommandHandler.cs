@@ -109,6 +109,11 @@ public class CommandHandler : ICommandHandler
         return new Done();
     }
 
+    public Ui Handle(GetUi command)
+    {
+        return UiState.Capture();
+    }
+
     public ActionResult Handle(SelectBuilding command)
     {
         return Building.Select(command.ItemId);
