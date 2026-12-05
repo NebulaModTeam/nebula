@@ -14,6 +14,7 @@
         <ProjectReference Include="..\..\NebulaWorld\NebulaWorld.csproj" Private="false" />
         <ProjectReference Include="..\..\NebulaPatcher\NebulaPatcher.csproj" Private="false" />
         <ProjectReference Include="..\..\dep\websocket-sharp\websocket-sharp\websocket-sharp.csproj" Private="false" />
+        <ProjectReference Include="..\NebulaScenarios.Contracts\NebulaScenarios.Contracts.csproj" />
         <Reference Update="Unity.TextMeshPro" Private="false" />
     </ItemGroup>
 </Project>
