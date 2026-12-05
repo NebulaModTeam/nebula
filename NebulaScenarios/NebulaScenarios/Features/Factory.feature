@@ -35,3 +35,35 @@
       | host     | host     |
       | client A | client A |
       | host     | client A |
+
+  @fix:81777323
+  Scenario Outline: FA08 upgrade without items is refused
+    Given a new game with host and client A
+    And the Assembling machine Mk.I is unlocked
+    And <builder> has 1 Assembling machine Mk.I
+    And <builder> has built an Assembling machine Mk.I 10 m east
+    When <actor> upgrades the Assembling machine Mk.I
+    Then no inventory changed
+    And there is 1 Assembling machine Mk.I
+    And all peers agree
+    And no peer logged an error
+
+    Examples:
+      | builder  | actor    |
+      | host     | host     |
+      | client A | client A |
+      | host     | client A |
+
+  # Shows the upgrade itself works, so the refusal above comes from the item check.
+  Scenario: FA08 upgrade with items
+    Given a new game with host and client A
+    And the Assembling machine Mk.I is unlocked
+    And host has 1 Assembling machine Mk.I
+    And host has built an Assembling machine Mk.I 10 m east
+    And client A has 1 Assembling machine Mk.II
+    When client A upgrades the Assembling machine Mk.I
+    Then client A used 1 Assembling machine Mk.II and got 1 Assembling machine Mk.I back
+    And no other inventory changed
+    And there is 1 Assembling machine Mk.II
+    And all peers agree
+    And no peer logged an error
