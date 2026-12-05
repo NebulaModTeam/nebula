@@ -12,6 +12,9 @@ public class SessionSteps(Cluster cluster, Game game)
     private const int Seed = 1;
     private const int StarCount = 20;
 
+    // Status of each client when it left, by Gherkin name
+    private readonly Dictionary<string, Status> departures = [];
+
     // e.g. "host, client A and client B"; the host first.
     [Given("^a new game with (.+)$")]
     public async Task GivenANewGameWith(string[] peers)
@@ -39,7 +42,7 @@ public class SessionSteps(Cluster cluster, Game game)
         await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
         foreach (var client in instances.Skip(1))
         {
-            await Join(host, client);
+            await Join(host, client, false);
         }
     }
 
@@ -56,6 +59,33 @@ public class SessionSteps(Cluster cluster, Game game)
         Assert.AreEqual(meters, moved, 1f, $"distance {peer} moved");
     }
 
+    [When("^(client [A-Z]) leaves$")]
+    public async Task WhenClientLeaves(string name)
+    {
+        var client = game.Peer(name);
+        departures[name] = await client.Send(new GetStatus());
+        var connected = (await game.Host.Send(new GetStatus())).Connected;
+        await client.Send(new LeaveGame());
+        await client.WaitFor(s => s.Phase == Phase.Menu, loadTimeout, "main menu");
+        await game.Host.WaitFor(s => s.Connected == connected - 1, loadTimeout, $"{name} gone");
+    }
+
+    [When("^(client [A-Z]) rejoins$")]
+    public async Task WhenClientRejoins(string name)
+    {
+        await Join(game.Host, game.Peer(name), true);
+    }
+
+    [Then("^(client [A-Z]) is back where it left$")]
+    public async Task ThenClientIsBackWhereItLeft(string name)
+    {
+        var client = game.Peer(name);
+        var back = await Settle(client);
+        var left = departures[name];
+        Assert.AreEqual(left.LocalPlanetId, (await client.Send(new GetStatus())).LocalPlanetId, $"planet of {name}");
+        Assert.AreEqual(0f, Vector3.Distance(Position(left), back), 1f, $"distance of {name} from where it left");
+    }
+
     [StepArgumentTransformation("(.+)")]
     public static string[] Peers(string peers)
     {
@@ -65,13 +95,15 @@ public class SessionSteps(Cluster cluster, Game game)
 
     // Only a player new to this game passes the lobby, to pick a birth planet. Joined once the host counts it
     // as connected: until then the host sends it nothing.
-    private async Task Join(Instance host, Instance client)
+    private async Task Join(Instance host, Instance client, bool known)
     {
         var connected = (await host.Send(new GetStatus())).Connected;
         await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
         var status = await client.WaitFor(s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client }, loadTimeout,
             "lobby or game");
-        if (status.Phase == Phase.Lobby)
+        Assert.AreEqual(known ? Phase.InGame : Phase.Lobby, status.Phase,
+            $"{client.Name} is {(known ? "known" : "new")} to this game");
+        if (!known)
         {
             await client.Send(new StartGame());
             await client.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Client }, loadTimeout, "joined game");
