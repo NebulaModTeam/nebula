@@ -1,8 +1,10 @@
 ﻿#region
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using NebulaModel.DataStructures;
 using NebulaScenarios.Contracts;
 using NebulaWorld;
 using UnityEngine;
@@ -21,6 +23,7 @@ public static class GameState
         AddGalaxy(snapshot);
         AddPlayers(snapshot);
         AddResearch(snapshot);
+        AddMecha(snapshot);
         foreach (var planet in GameMain.galaxy.stars.SelectMany(star => star.planets))
         {
             if (planet.factory != null && planet.factoryLoaded)
@@ -87,6 +90,17 @@ public static class GameState
             area[$"tech {pair.Key}"] = $"unlocked level {pair.Value.curLevel}";
         }
         area["queue"] = string.Join(" ", history.techQueue.Where(id => id != 0));
+    }
+
+    // The local player's tech bonuses as Nebula syncs them; all players share the research.
+    private static void AddMecha(Snapshot snapshot)
+    {
+        var area = Area(snapshot, "mecha");
+        var bonuses = new PlayerTechBonuses(GameMain.mainPlayer.mecha);
+        foreach (var property in typeof(PlayerTechBonuses).GetProperties())
+        {
+            area[property.Name] = Convert.ToString(property.GetValue(bonuses, null), CultureInfo.InvariantCulture);
+        }
     }
 
     private static void AddFactory(Snapshot snapshot, PlanetFactory factory)
