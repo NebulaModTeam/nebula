@@ -34,6 +34,7 @@ public class ScenarioAgent : BaseUnityPlugin
             return;
         }
         InstanceName = GetArg("-scenario-name") ?? $"agent{port}";
+        NebulaModel.Config.Options.Nickname = InstanceName;
 
         // Peers that lose focus must keep simulating.
         Application.runInBackground = true;

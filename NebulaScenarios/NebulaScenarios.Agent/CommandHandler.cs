@@ -1,5 +1,6 @@
 ﻿#region
 
+using NebulaModel;
 using NebulaScenarios.Contracts;
 using NebulaWorld;
 using UnityEngine;
@@ -21,6 +22,31 @@ public class CommandHandler : ICommandHandler
         };
     }
 
+    public Done Handle(HostNewGame command)
+    {
+        Config.Options.HostPort = command.Port;
+        Menu.HostNewGame(command.Seed, command.StarCount);
+        return new Done();
+    }
+
+    public Done Handle(JoinGame command)
+    {
+        Menu.JoinGame(command.Address);
+        return new Done();
+    }
+
+    public Done Handle(StartGame command)
+    {
+        Menu.StartGame();
+        return new Done();
+    }
+
+    public Done Handle(LeaveGame command)
+    {
+        Menu.LeaveGame();
+        return new Done();
+    }
+
     public Done Handle(Quit command)
     {
         // After this reply went out.
@@ -30,16 +56,21 @@ public class CommandHandler : ICommandHandler
 
     private static Phase GetPhase()
     {
-        // The main menu runs a demo game in the background.
         var inGame = !DSPGame.IsMenuDemo && GameMain.isRunning && GameMain.mainPlayer != null;
         if (inGame && (!Multiplayer.IsActive || Multiplayer.Session.IsGameLoaded))
         {
             return Phase.InGame;
         }
+        if (Multiplayer.IsActive && Multiplayer.Session.IsInLobby)
+        {
+            return Phase.Lobby;
+        }
         if (inGame || Multiplayer.IsActive || GameMain.isLoading)
         {
             return Phase.Loading;
         }
-        return UIRoot.instance != null && UIRoot.instance.uiMainMenu.active ? Phase.Menu : Phase.Starting;
+        // The menu opens before its background demo game runs; Nebula's menu actions need that game's data.
+        var menuReady = DSPGame.IsMenuDemo && GameMain.isRunning && UIRoot.instance.uiMainMenu.active;
+        return menuReady ? Phase.Menu : Phase.Starting;
     }
 }

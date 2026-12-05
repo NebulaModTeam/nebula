@@ -4,6 +4,7 @@ public enum Phase
 {
     Starting,
     Menu,
+    Lobby,
     Loading,
     InGame
 }
