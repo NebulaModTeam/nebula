@@ -16,6 +16,12 @@ public class SelectDismantle : Command<ActionResult>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Switches the build menu to upgrading by one grade.
+public class SelectUpgrade : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 // One click of the dismantle or upgrade tool on the Index-th building of ItemId on the local planet, by entity id.
 public class ClickObject : Command<ActionResult>
 {
