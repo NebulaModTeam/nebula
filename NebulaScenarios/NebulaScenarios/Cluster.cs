@@ -9,7 +9,7 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     // Fixed order, so each name keeps its agent port across runs.
     private static readonly string[] names = ["host", "clientA", "clientB"];
     private static readonly TimeSpan startTimeout = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan quitTimeout = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan stopTimeout = TimeSpan.FromMinutes(2);
 
     private readonly Dictionary<string, Task<Instance>> instances = [];
 
@@ -40,21 +40,14 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     // A new process for an instance that got stuck, e.g. in a join that never finishes.
     public async Task<Instance> Restart(string name)
     {
+        if (config.Stop.Length == 0)
+        {
+            throw new InvalidOperationException($"Restarting {name} needs a stop command in launcher.json");
+        }
         var old = await instances[name];
         instances.Remove(name);
-        await old.Send(new Quit());
-        await old.DisposeAsync();
-        // Until the old agent is gone, so the new connection reaches the new process
-        await using var probe = new Instance(name, Port(name));
-        var until = DateTime.UtcNow + quitTimeout;
-        while (await probe.TryConnect())
-        {
-            if (DateTime.UtcNow > until)
-            {
-                throw new TimeoutException($"{name} did not quit within {quitTimeout}");
-            }
-            await Task.Delay(1000);
-        }
+        await Quit(old);
+        await Stop(name);
         return await Get(name);
     }
 
@@ -81,25 +74,63 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     {
         foreach (var task in instances.Values.Where(t => t.IsCompletedSuccessfully))
         {
-            var instance = task.Result;
-            try
+            if (config.KeepRunning)
             {
-                if (!config.KeepRunning)
-                {
-                    await instance.Send(new Quit());
-                }
+                await task.Result.DisposeAsync();
             }
-            catch (Exception e)
+            else
             {
-                Console.WriteLine($"{instance.Name} did not quit: {e.Message}");
+                await Quit(task.Result);
             }
-            await instance.DisposeAsync();
         }
         if (!config.KeepRunning && config.Stop.Length > 0)
         {
-            await Task.Delay(TimeSpan.FromSeconds(10));
-            using var stop = Process.Start(Command(config.Stop, ""));
-            await stop!.WaitForExitAsync();
+            // Also those that never answered, e.g. one that did not start in time
+            await Task.WhenAll(instances.Keys.Select(async name =>
+            {
+                try
+                {
+                    await Stop(name);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine(e.Message);
+                }
+            }));
+        }
+    }
+
+    // A stuck instance may not answer; the stop command ends it anyway.
+    private static async Task Quit(Instance instance)
+    {
+        try
+        {
+            await instance.Send(new Quit());
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"{instance.Name} did not quit: {e.Message}");
+        }
+        await instance.DisposeAsync();
+    }
+
+    // Returns once the instance's process is gone, see launcher.example.json.
+    private async Task Stop(string name)
+    {
+        using var stop = Process.Start(Command(config.Stop, name))!;
+        using var timeout = new CancellationTokenSource(stopTimeout);
+        try
+        {
+            await stop.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            stop.Kill(true);
+            throw new TimeoutException($"Stopping {name} took over {stopTimeout}");
+        }
+        if (stop.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"Stopping {name} failed with exit code {stop.ExitCode}");
         }
     }
 
