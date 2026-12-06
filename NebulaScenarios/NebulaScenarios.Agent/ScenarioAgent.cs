@@ -44,7 +44,6 @@ public class ScenarioAgent : BaseUnityPlugin
 
         // Peers that lose focus must keep simulating.
         Application.runInBackground = true;
-        Screen.SetResolution(960, 540, FullScreenMode.Windowed);
         controlServer = new ControlServer(port, new CommandHandler());
         Logger.LogInfo($"Scenario agent {InstanceName} on port {port}");
     }
