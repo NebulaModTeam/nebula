@@ -34,3 +34,22 @@
     And every peer shows one chat window and one minimap name per other player
     And no inventory changed
     And no peer logged an error
+
+  # Each client must get its own items and place back, also when they return in the other order.
+  @fix:e30fdda0
+  Scenario: SE09 two clients rejoin
+    Given a new game with host, client A and client B
+    And client A has 5 Tesla towers
+    And client B has 1 Assembling machine Mk.I
+    And client A stands 30 m east
+    And client B stands 30 m north
+    When client A leaves
+    And client B leaves
+    And client B rejoins
+    And client A rejoins
+    Then client A is back where it left
+    And client B is back where it left
+    And all peers agree
+    And every peer shows one chat window and one minimap name per other player
+    And no inventory changed
+    And no peer logged an error
