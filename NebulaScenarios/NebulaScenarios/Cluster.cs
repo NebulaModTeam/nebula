@@ -21,6 +21,12 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         return names.Contains(name) ? name : throw new ArgumentException($"Unknown peer {peer}");
     }
 
+    // Host first
+    public Task<Instance[]> Started()
+    {
+        return Task.WhenAll(names.Where(instances.ContainsKey).Select(name => instances[name]));
+    }
+
     public Task<Instance> Get(string name)
     {
         if (!instances.TryGetValue(name, out var instance))
