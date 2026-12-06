@@ -3,7 +3,8 @@
   // Starts one game instance; {name} is host, clientA or clientB. The runner appends
   // -scenario-agent PORT -scenario-name NAME, so the agent plugin must be in that instance.
   "start": ["C:\\DSP-Test\\{name}\\DSPGAME.exe"],
-  // Optional, run after the instances were told to quit.
+  // Ends instance {name} and returns once its process is gone, killing it if it does not quit in time.
+  // Run on a restart, which needs it, and at the end of a run, both after the runner told the instance to quit.
   "stop": [],
   // Agent ports are agentPort, agentPort + 1, ...; the host listens on hostPort.
   "agentPort": 8601,
