@@ -2,7 +2,7 @@
 
   @fix:2c40d06b
   Scenario Outline: FA02 build through prebuild and construction drones
-    Given a new game with host and client A
+    Given a new game with host, client A and client B
     And the Tesla tower is unlocked
     And <actor> has 1 Tesla tower
     When <actor> builds a Tesla tower 8 m east
@@ -20,7 +20,7 @@
 
   @fix:6b52240a
   Scenario Outline: FA06 dismantle refunds only the actor
-    Given a new game with host and client A
+    Given a new game with host, client A and client B
     And the Tesla tower is unlocked
     And <builder> has 1 Tesla tower
     And <builder> has built a Tesla tower 8 m east
@@ -38,7 +38,7 @@
 
   @fix:81777323
   Scenario Outline: FA08 upgrade without items is refused
-    Given a new game with host and client A
+    Given a new game with host, client A and client B
     And the Assembling machine Mk.I is unlocked
     And <builder> has 1 Assembling machine Mk.I
     And <builder> has built an Assembling machine Mk.I 10 m east
@@ -56,7 +56,7 @@
 
   # Shows the upgrade itself works, so the refusal above comes from the item check.
   Scenario: FA08 upgrade with items
-    Given a new game with host and client A
+    Given a new game with host, client A and client B
     And the Assembling machine Mk.I is unlocked
     And host has 1 Assembling machine Mk.I
     And host has built an Assembling machine Mk.I 10 m east
