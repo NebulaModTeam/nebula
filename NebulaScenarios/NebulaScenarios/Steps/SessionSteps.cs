@@ -78,6 +78,23 @@ public class SessionSteps(Cluster cluster, Game game)
         await Join(game.Host, game.Peer(name), true);
     }
 
+    // Both connect before either is in the game.
+    [When("^(client [A-Z]) and (client [A-Z]) join at the same time$")]
+    public async Task WhenClientsJoinAtOnce(string first, string second)
+    {
+        var names = new[] { first, second }.Select(Cluster.InstanceName).ToArray();
+        foreach (var name in names)
+        {
+            await ToMainMenu(await cluster.Get(name));
+        }
+        var clients = await Task.WhenAll(names.Select(cluster.Get));
+        var connected = (await game.Host.Send(new GetStatus())).Connected;
+        game.Peers = [.. game.Peers, .. clients];
+        await Task.WhenAll(clients.Select(client => Enter(client, false)));
+        await game.Host.WaitFor(s => s.Joining == 0 && s.Connected == connected + clients.Length, loadTimeout,
+            $"{first} and {second} connected");
+    }
+
     [Then("^(client [A-Z]) is back where it left$")]
     public async Task ThenClientIsBackWhereItLeft(string name)
     {
@@ -95,11 +112,17 @@ public class SessionSteps(Cluster cluster, Game game)
         return names[0] == "host" ? names : throw new ArgumentException($"The host comes first: {peers}");
     }
 
-    // Only a player new to this game passes the lobby, to pick a birth planet. Joined once the host counts it
-    // as connected: until then the host sends it nothing.
+    // Joined once the host counts it as connected: until then the host sends it nothing.
     private async Task Join(Instance host, Instance client, bool known)
     {
         var connected = (await host.Send(new GetStatus())).Connected;
+        await Enter(client, known);
+        await host.WaitFor(s => s.Joining == 0 && s.Connected == connected + 1, loadTimeout, $"{client.Name} connected");
+    }
+
+    // Only a player new to this game passes the lobby, to pick a birth planet.
+    private async Task Enter(Instance client, bool known)
+    {
         await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
         var status = await client.WaitFor(s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client }, loadTimeout,
             "lobby or game");
@@ -110,7 +133,6 @@ public class SessionSteps(Cluster cluster, Game game)
             await client.Send(new StartGame());
             await client.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Client }, loadTimeout, "joined game");
         }
-        await host.WaitFor(s => s.Joining == 0 && s.Connected == connected + 1, loadTimeout, $"{client.Name} connected");
     }
 
     // Until the player stops moving, e.g. after a fall.
