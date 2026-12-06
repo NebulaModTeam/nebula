@@ -1,11 +1,12 @@
 {
-  // Copy to launcher.json (ignored by git) and adapt.
-  // Starts one game instance; {name} is host, clientA or clientB. The runner appends
+  // Copy to launcher.json (ignored by git) and adapt. Below: the scripts in scripts/ on Windows. Under Wine:
+  // ["/path/to/NebulaScenarios/scripts/instance.sh", "{name}"] and the same with stop.sh.
+  // Starts instance {name} (host, clientA or clientB) and returns. The runner appends
   // -scenario-agent PORT -scenario-name NAME, so the agent plugin must be in that instance.
-  "start": ["C:\\DSP-Test\\{name}\\DSPGAME.exe"],
+  "start": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\path\\to\\NebulaScenarios\\scripts\\instance.ps1", "{name}"],
   // Ends instance {name} and returns once its process is gone, killing it if it does not quit in time.
   // Run on a restart, which needs it, and at the end of a run, both after the runner told the instance to quit.
-  "stop": [],
+  "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\path\\to\\NebulaScenarios\\scripts\\stop.ps1", "{name}"],
   // Agent ports are agentPort, agentPort + 1, ...; the host listens on hostPort.
   "agentPort": 8601,
   "hostPort": 8611,

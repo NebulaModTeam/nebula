@@ -5,13 +5,28 @@ Multiplayer tests against real game instances: a host and clients, each with the
 - `NebulaScenarios.Agent`: BepInEx plugin, inert unless the game starts with `-scenario-agent PORT -scenario-name NAME`. Runs the runner's commands on the main thread, through the menus and game methods a player triggers.
 - `NebulaScenarios.Contracts`: the commands. A command without a handler in the agent does not compile.
 - `NebulaScenarios`: the runner (Reqnroll on MSTest). Scenarios in `Features/`, steps in `Steps/`.
+- `scripts`: start and stop one instance, on Windows (`.ps1`) or under Wine on macOS and Linux (`.sh`).
 
 ## Run
 
-1. Build Nebula as usual, then `dotnet build` in this folder (.NET 10 SDK).
-2. Each test instance is a game folder with its own `BepInEx/` (config, logs), the agent output `NebulaScenarios.Agent/bin` in `BepInEx/plugins` and its own documents folder in `Configs/path.txt`: instances sharing one lock each other's saves. The documents folder needs the `Achievement` and `Property` data of a played install, or the game stops before the main menu.
-3. Copy `launcher.example.json` to `launcher.json` and set how an instance starts.
+1. Start the game once and log in to Steam: new instances copy `Achievement`, `Property` and `options.xml` from its documents folder, and the game quits unless Steam runs logged in.
+2. Build Nebula as usual, which puts it into the game's `BepInEx/plugins`, then `dotnet build` in this folder (.NET 10 SDK).
+3. Copy `launcher.example.json` to `launcher.json` and set the paths to the scripts.
 4. `dotnet test` in this folder. Only the unit tests: `dotnet test --filter FullyQualifiedName~NebulaScenarios.Tests`.
+
+The scripts are tested under Wine on macOS only, not yet on Windows or Linux.
+
+## Instances
+
+`scripts/instance` sets up instance NAME on its first start and starts it like Steam does: Steam running, started if needed, and `SteamAppId` set. The instance is a folder `DSP-Test/NAME` with
+
+- its own `BepInEx` (config, `LogOutput.log`) and links to the game's files, BepInEx core and the Nebula plugins. On Windows junctions and file copies, which need no admin rights.
+- its own documents folder through `Configs/path.txt`: instances sharing one lock each other's saves.
+- a copy of the agent, refreshed on every start, and the game's `player.log`.
+
+`scripts/stop` ends instance NAME and returns once its process is gone, killing it after a grace period. The runner calls it on a restart, for an instance stuck outside the menu, and for each instance at the end of a run, both after telling the instance to quit.
+
+Settings are environment variables, listed in `common.ps1` and `common.sh`: the game folder, the instances' folder, the documents folder to copy from, Steam and the grace period. Under Wine also `WINE`, `WINEPREFIX` and whatever else your Wine needs.
 
 ## Checks
 
