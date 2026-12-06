@@ -50,7 +50,8 @@ public class ScenarioAgent : BaseUnityPlugin
 
     private void Update()
     {
-        while (mainThreadQueue.TryDequeue(out var action))
+        // One per frame, as a player acts: the game's update and late update run between two commands.
+        if (mainThreadQueue.TryDequeue(out var action))
         {
             action();
         }
