@@ -35,6 +35,8 @@ public static class Menu
 
     public static void StartGame()
     {
+        // As a player closes the host's "please wait" before starting again
+        InGamePopup.FadeOut();
         Click("Galaxy Select/start-button");
     }
 
