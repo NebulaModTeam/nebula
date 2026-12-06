@@ -29,8 +29,8 @@ public class SessionSteps(Cluster cluster, Game game)
                 Console.WriteLine($"{instance.Name} before this scenario: {error}");
             }
         }
-        // Clients first, so none sees the host go away.
-        foreach (var instance in instances.Reverse())
+        // Clients first, so none sees the host go away; also those this scenario leaves out.
+        foreach (var instance in (await cluster.Started()).Reverse())
         {
             await ToMainMenu(instance);
         }

@@ -1,9 +1,15 @@
-Feature: Session
+﻿Feature: Session
 
-  Scenario: SE01 join a new game
-    Given a new game with host and client A
+  Scenario Outline: SE01 join a new game
+    Given a new game with <peers>
     Then all peers agree
+    And every peer shows one chat window and one minimap name per other player
     And no peer logged an error
+
+    Examples:
+      | peers                       |
+      | host and client A           |
+      | host, client A and client B |
 
   # The tech is unlocked while client A is away, so its bonuses must come with the rejoin.
   @fix:987fae54 @fix:c2e85cde
