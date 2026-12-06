@@ -30,7 +30,10 @@ public class LogisticsSteps(Game game)
     [When("^(host|client [A-Z]) adds a route from its planet to another planet for (.+)$")]
     public async Task WhenPeerAddsPlanetRoute(string peer, string item)
     {
-        await game.Peer(peer).Do(new AddPlanetRoute { ItemId = Protos.Items.Id(item) }, $"{peer} adds a route for {item}");
+        var instance = game.Peer(peer);
+        await instance.Do(new SetStarmap { Open = true }, $"{peer} opens the starmap");
+        await instance.Do(new AddPlanetRoute { ItemId = Protos.Items.Id(item) }, $"{peer} adds a route for {item}");
+        await instance.Do(new SetStarmap { Open = false }, $"{peer} shuts the starmap");
     }
 
     // Routes are galaxy wide, so every peer has them.
