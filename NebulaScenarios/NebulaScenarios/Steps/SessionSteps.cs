@@ -9,6 +9,7 @@ public class SessionSteps(Cluster cluster, Game game)
 {
     private static readonly TimeSpan loadTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan settleTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan startAgainDelay = TimeSpan.FromSeconds(2);
     private const int Seed = 1;
     private const int StarCount = 20;
 
@@ -130,8 +131,19 @@ public class SessionSteps(Cluster cluster, Game game)
             $"{client.Name} is {(known ? "known" : "new")} to this game");
         if (!known)
         {
-            await client.Send(new StartGame());
-            await client.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Client }, loadTimeout, "joined game");
+            // While another player joins, the host refuses the start and the player is back in the lobby to try again.
+            var until = DateTime.UtcNow + loadTimeout;
+            do
+            {
+                await client.Send(new StartGame());
+                status = await client.WaitFor(s => s is { Phase: Phase.InGame or Phase.Lobby, Role: Role.Client },
+                    loadTimeout, "joined game");
+                if (status.Phase == Phase.Lobby)
+                {
+                    await Task.Delay(startAgainDelay);
+                }
+            } while (status.Phase == Phase.Lobby && DateTime.UtcNow < until);
+            Assert.AreEqual(Phase.InGame, status.Phase, $"{client.Name}: the host still refuses the start after {loadTimeout}");
         }
     }
 
