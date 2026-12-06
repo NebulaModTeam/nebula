@@ -15,6 +15,12 @@ public class ILSUpdateRouteProcessor : PacketProcessor<ILSUpdateRoute>
 {
     protected override void ProcessPacket(ILSUpdateRoute packet, NebulaConnection conn)
     {
+        if (IsHost)
+        {
+            // The lock below also stops the host's own patches from sending the change on.
+            Server.SendPacketExclude(packet, conn);
+        }
+
         using (Multiplayer.Session.Ships.PatchLockILS.On())
         {
             var galacticTransport = GameMain.data.galacticTransport;
