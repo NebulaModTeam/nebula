@@ -162,6 +162,11 @@ public class CommandHandler : ICommandHandler
         return Stations.Change(command.Setting, command.Value);
     }
 
+    public ActionResult Handle(SetStarmap command)
+    {
+        return Routes.SetStarmap(command.Open);
+    }
+
     public ActionResult Handle(AddPlanetRoute command)
     {
         return Routes.AddPlanetRoute(command.ItemId);
