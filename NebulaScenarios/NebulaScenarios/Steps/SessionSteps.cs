@@ -19,20 +19,22 @@ public class SessionSteps(Cluster cluster, Game game)
     [Given("^a new game with (.+)$")]
     public async Task GivenANewGameWith(string[] peers)
     {
-        var instances = await Task.WhenAll(peers.Select(cluster.Get));
-        game.Peers = instances;
-        foreach (var instance in instances)
-        {
-            // Left over from starting or the previous scenario
-            foreach (var error in await instance.Send(new TakeErrors()))
-            {
-                Console.WriteLine($"{instance.Name} before this scenario: {error}");
-            }
-        }
+        // Starts those not running yet
+        await Task.WhenAll(peers.Select(cluster.Get));
         // Clients first, so none sees the host go away; also those this scenario leaves out.
         foreach (var instance in (await cluster.Started()).Reverse())
         {
             await ToMainMenu(instance);
+        }
+        var instances = await Task.WhenAll(peers.Select(cluster.Get));
+        game.Peers = instances;
+        foreach (var instance in instances)
+        {
+            // Left over from starting, leaving or the previous scenario
+            foreach (var error in await instance.Send(new TakeErrors()))
+            {
+                Console.WriteLine($"{instance.Name} before this scenario: {error}");
+            }
         }
 
         var host = instances[0];
