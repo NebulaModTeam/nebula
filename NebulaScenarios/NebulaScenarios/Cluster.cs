@@ -9,6 +9,7 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     // Fixed order, so each name keeps its agent port across runs.
     private static readonly string[] names = ["host", "clientA", "clientB"];
     private static readonly TimeSpan startTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan quitTimeout = TimeSpan.FromMinutes(1);
 
     private readonly Dictionary<string, Task<Instance>> instances = [];
 
@@ -36,12 +37,33 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         return instance;
     }
 
+    // A new process for an instance that got stuck, e.g. in a join that never finishes.
+    public async Task<Instance> Restart(string name)
+    {
+        var old = await instances[name];
+        instances.Remove(name);
+        await old.Send(new Quit());
+        await old.DisposeAsync();
+        // Until the old agent is gone, so the new connection reaches the new process
+        await using var probe = new Instance(name, Port(name));
+        var until = DateTime.UtcNow + quitTimeout;
+        while (await probe.TryConnect())
+        {
+            if (DateTime.UtcNow > until)
+            {
+                throw new TimeoutException($"{name} did not quit within {quitTimeout}");
+            }
+            await Task.Delay(1000);
+        }
+        return await Get(name);
+    }
+
     private async Task<Instance> Connect(string name)
     {
-        var instance = new Instance(name, config.AgentPort + Array.IndexOf(names, name));
+        var instance = new Instance(name, Port(name));
         if (!await instance.TryConnect())
         {
-            Launch(name, config.AgentPort + Array.IndexOf(names, name));
+            Launch(name, Port(name));
             var until = DateTime.UtcNow + startTimeout;
             while (!await instance.TryConnect())
             {
@@ -79,6 +101,11 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
             using var stop = Process.Start(Command(config.Stop, ""));
             await stop!.WaitForExitAsync();
         }
+    }
+
+    private int Port(string name)
+    {
+        return config.AgentPort + Array.IndexOf(names, name);
     }
 
     private void Launch(string name, int agentPort)

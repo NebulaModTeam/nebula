@@ -139,10 +139,21 @@ public class SessionSteps(Cluster cluster, Game game)
         return new Vector3(status.Position[0], status.Position[1], status.Position[2]);
     }
 
-    private static async Task ToMainMenu(Instance instance)
+    // A process that never gets there, e.g. stuck in a join, is started anew.
+    private async Task ToMainMenu(Instance instance)
     {
-        var status = await instance.WaitFor(s => s.Phase is Phase.Menu or Phase.Lobby or Phase.InGame, loadTimeout,
-            "main menu, lobby or game");
+        Status status;
+        try
+        {
+            status = await instance.WaitFor(s => s.Phase is Phase.Menu or Phase.Lobby or Phase.InGame, loadTimeout,
+                "main menu, lobby or game");
+        }
+        catch (TimeoutException e)
+        {
+            Console.WriteLine($"{e.Message}; restarting it");
+            instance = await cluster.Restart(instance.Name);
+            status = await instance.WaitFor(s => s.Phase == Phase.Menu, loadTimeout, "main menu");
+        }
         if (status.Phase != Phase.Menu)
         {
             await instance.Send(new LeaveGame());
