@@ -24,6 +24,7 @@ public static class GameState
         AddPlayers(snapshot);
         AddResearch(snapshot);
         AddMecha(snapshot);
+        AddRoutes(snapshot);
         foreach (var planet in GameMain.galaxy.stars.SelectMany(star => star.planets))
         {
             if (planet.factory != null && planet.factoryLoaded)
@@ -115,6 +116,19 @@ public static class GameState
         foreach (var property in typeof(PlayerTechBonuses).GetProperties())
         {
             area[property.Name] = Convert.ToString(property.GetValue(bonuses, null), CultureInfo.InvariantCulture);
+        }
+    }
+
+    // Galaxy wide, so on every peer
+    private static void AddRoutes(Snapshot snapshot)
+    {
+        var area = Area(snapshot, "routes");
+        foreach (var pair in GameMain.data.galacticTransport.astro2astroRoutes)
+        {
+            // Packed by GalacticTransport.CalculateAstro2AstroKey
+            var key = pair.Key;
+            area[$"astro {key & 0x3FFFFF} - astro {(key >> 22) & 0x3FFFFF} item {key >> 44}"] =
+                $"{(pair.Value.enable ? "on" : "off")} {pair.Value.comment}".TrimEnd();
         }
     }
 

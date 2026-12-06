@@ -25,3 +25,12 @@
       | warp distance       | 5 AU       |
       | name                | North mine |
       | charge power        | 150 MW     |
+
+  # Routes hold for the whole galaxy, so every peer must know a route a client adds.
+  Scenario: LO13 planet route
+    Given a new game with host, client A and client B
+    When client A adds a route from its planet to another planet for Iron ore
+    Then every peer has 1 planet route for Iron ore
+    And all peers agree
+    And no inventory changed
+    And no peer logged an error

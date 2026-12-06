@@ -162,6 +162,11 @@ public class CommandHandler : ICommandHandler
         return Stations.Change(command.Setting, command.Value);
     }
 
+    public ActionResult Handle(AddPlanetRoute command)
+    {
+        return Routes.AddPlanetRoute(command.ItemId);
+    }
+
     private static Phase GetPhase()
     {
         var inGame = !DSPGame.IsMenuDemo && GameMain.isRunning && GameMain.mainPlayer != null;

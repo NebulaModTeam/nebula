@@ -33,4 +33,5 @@ public interface ICommandHandler
     ActionResult Handle(ClickObject command);
     ActionResult Handle(OpenStation command);
     ActionResult Handle(ChangeStation command);
+    ActionResult Handle(AddPlanetRoute command);
 }
