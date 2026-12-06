@@ -3,7 +3,8 @@ using Reqnroll;
 
 namespace NebulaScenarios.Steps;
 
-// Settings of the first station on the peer's planet, by the names and values the agent's GetStation uses; a slot item by name.
+// Station settings by the names and values the agent's GetStation uses, of the first station on the peer's planet; a slot
+// item by name. Planet routes.
 [Binding]
 public class LogisticsSteps(Game game)
 {
@@ -23,6 +24,26 @@ public class LogisticsSteps(Game game)
     {
         await Set(peer, setting, value);
         await ThenStationSettingIs(setting, value);
+    }
+
+    // To the first other planet of its star, through the starmap
+    [When("^(host|client [A-Z]) adds a route from its planet to another planet for (.+)$")]
+    public async Task WhenPeerAddsPlanetRoute(string peer, string item)
+    {
+        await game.Peer(peer).Do(new AddPlanetRoute { ItemId = Protos.Items.Id(item) }, $"{peer} adds a route for {item}");
+    }
+
+    // Routes are galaxy wide, so every peer has them.
+    [Then("^every peer has (\\d+) planet routes? for (.+)$")]
+    public async Task ThenEveryPeerHasPlanetRoutes(int count, string item)
+    {
+        await game.PassBarrier();
+        var suffix = $" item {Protos.Items.Id(item)}";
+        foreach (var peer in game.Peers)
+        {
+            var routes = (await peer.Send(new GetSnapshot())).Areas["routes"].Keys.Count(key => key.EndsWith(suffix));
+            Assert.AreEqual(count, routes, $"routes for {item} at {peer.Name}");
+        }
     }
 
     // On every peer, once the change reached it

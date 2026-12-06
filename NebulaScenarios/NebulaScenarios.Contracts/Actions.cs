@@ -46,6 +46,14 @@ public class ChangeStation : Command<ActionResult>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Adds a route for the item from the local planet to another planet of its star, in the starmap like a player.
+public class AddPlanetRoute : Command<ActionResult>
+{
+    public int ItemId { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 // One click of the build tool on the ground, East and North meters away from the player.
 public class ClickBuild : Command<ActionResult>
 {
