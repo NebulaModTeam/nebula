@@ -3,7 +3,7 @@
   # Client A changes one setting per row in the station's window; the host and every other peer must follow.
   @fix:b5c2e37a @fix:aa1ea5ff
   Scenario Outline: LO03 station settings
-    Given a new game with host and client A
+    Given a new game with host, client A and client B
     And the Interstellar logistics station is unlocked
     And host has 1 Interstellar logistics station
     And host has built an Interstellar logistics station 20 m east
