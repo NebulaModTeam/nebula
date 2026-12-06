@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Concurrent;
 using NebulaAPI.Networking;
 using NebulaModel.Logger;
 using NebulaModel.Networking;
@@ -14,7 +15,8 @@ public class WebSocketService : WebSocketBehavior
 {
     public static Server Server;
     public static NebulaNetPacketProcessor PacketProcessor;
-    private static readonly Dictionary<int, NebulaConnection> connections = new();
+    // websocket-sharp runs each connection on a thread pool thread, so clients joining together open at once.
+    private static readonly ConcurrentDictionary<int, NebulaConnection> connections = new();
 
     public WebSocketService() { }
 
@@ -39,7 +41,10 @@ public class WebSocketService : WebSocketBehavior
         var conn = new NebulaConnection(Context.WebSocket, Context.UserEndPoint, PacketProcessor);
         Server.OnSocketConnection(conn);
 
-        connections.Add(Context.UserEndPoint.GetHashCode(), conn);
+        if (!connections.TryAdd(Context.UserEndPoint.GetHashCode(), conn))
+        {
+            throw new InvalidOperationException($"Connection {conn.Id} already exists!");
+        }
     }
 
     protected override void OnMessage(MessageEventArgs e)
@@ -57,11 +62,10 @@ public class WebSocketService : WebSocketBehavior
 
     protected override void OnClose(CloseEventArgs e)
     {
-        if (!connections.TryGetValue(Context.UserEndPoint.GetHashCode(), out var connection))
+        if (!connections.TryRemove(Context.UserEndPoint.GetHashCode(), out var connection))
         {
             return;
         }
-        connections.Remove(Context.UserEndPoint.GetHashCode());
 
         // If the reason of a client disconnect is because we are still loading the game,
         // we don't need to inform the other clients since the disconnected client never
@@ -85,11 +89,10 @@ public class WebSocketService : WebSocketBehavior
 
     protected override void OnError(ErrorEventArgs e)
     {
-        if (!connections.TryGetValue(Context.UserEndPoint.GetHashCode(), out var connection))
+        if (!connections.TryRemove(Context.UserEndPoint.GetHashCode(), out var connection))
         {
             return;
         }
-        connections.Remove(Context.UserEndPoint.GetHashCode());
 
         Log.Info($"Client disconnected because of an error: {ID}, reason: {e.Exception}");
         UnityDispatchQueue.RunOnMainThread(() =>
