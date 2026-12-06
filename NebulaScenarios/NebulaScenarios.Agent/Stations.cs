@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NebulaScenarios.Contracts;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 #endregion
@@ -129,16 +128,8 @@ public static class Stations
 
     private static ActionResult PickItem(UIStationStorage storage, int itemId)
     {
-        Click(storage.selectItemButton);
-        var picker = UIRoot.instance.uiGame.itemPicker;
-        if (!picker.active)
-        {
-            return ActionResult.Of(Outcome.Rejected, "no item picker");
-        }
-        // What clicking the item's box does
-        picker.selectedProto = LDB.items.Select(itemId) ?? throw new ArgumentException($"No item {itemId}");
-        picker._Close();
-        return ActionResult.Of(Outcome.Done);
+        Pointer.Click(storage.selectItemButton);
+        return Pointer.PickItem(itemId) ? ActionResult.Of(Outcome.Done) : ActionResult.Of(Outcome.Rejected, "no item picker");
     }
 
     // The game offers two options next to the current logic; picks the one that gives the wanted logic.
@@ -179,14 +170,14 @@ public static class Stations
         var wanted = value == "none"
             ? 0L
             : value.Split(',').Aggregate(0L, (mask, group) => mask | (1L << int.Parse(group.Trim())));
-        Click(window.prioritySettingTabBtn);
+        Pointer.Click(window.prioritySettingTabBtn);
         // Shows the tab's buttons
         window._OnUpdate();
         for (var i = 0; i < window.groupBtns.Length; i++)
         {
             if (((station.remoteGroupMask ^ wanted) >> i & 1) != 0)
             {
-                Click(window.groupBtns[i]);
+                Pointer.Click(window.groupBtns[i]);
             }
         }
         return station.remoteGroupMask == wanted
@@ -203,12 +194,6 @@ public static class Stations
         slider.value = value;
         Pointer.Release(window);
         return ActionResult.Of(Outcome.Done);
-    }
-
-    // What a left click does; the button must be shown.
-    private static void Click(UIButton button)
-    {
-        button.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
     }
 
     // UIStationWindow.OnWarperDistanceValueChange

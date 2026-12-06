@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 #endregion
 
@@ -68,6 +69,25 @@ public sealed class Pointer : IDisposable
     }
 
     // Straight down onto a point on the planet surface.
+    // What a left click on a game button does; the button must be shown.
+    public static void Click(UIButton button)
+    {
+        button.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
+    }
+
+    // What clicking the item's box in the open item picker does; false if the picker is closed.
+    public static bool PickItem(int itemId)
+    {
+        var picker = UIRoot.instance.uiGame.itemPicker;
+        if (!picker.active)
+        {
+            return false;
+        }
+        picker.selectedProto = LDB.items.Select(itemId) ?? throw new ArgumentException($"No item {itemId}");
+        picker._Close();
+        return true;
+    }
+
     public static Ray Above(Vector3 point)
     {
         var up = point.normalized;
