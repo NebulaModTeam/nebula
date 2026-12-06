@@ -1,0 +1,38 @@
+﻿#region
+
+using System.Collections.Generic;
+
+#endregion
+
+namespace NebulaScenarios.Contracts;
+
+public interface ICommandHandler
+{
+    Status Handle(GetStatus command);
+    Done Handle(HostNewGame command);
+    Done Handle(JoinGame command);
+    Done Handle(StartGame command);
+    Done Handle(LeaveGame command);
+    Snapshot Handle(GetSnapshot command);
+    Done Handle(SendBarrier command);
+    int Handle(GetBarrier command);
+    List<string> Handle(TakeErrors command);
+    Dictionary<int, int> Handle(GetInventory command);
+    Done Handle(Quit command);
+    int Handle(GiveItems command);
+    Done Handle(UnlockItem command);
+    string Handle(UnlockTech command);
+    Done Handle(MovePlayer command);
+    Ui Handle(GetUi command);
+    Dictionary<int, int> Handle(GetBuildings command);
+    Dictionary<string, string> Handle(GetStation command);
+    ActionResult Handle(SelectBuilding command);
+    ActionResult Handle(ClickBuild command);
+    ActionResult Handle(SelectDismantle command);
+    ActionResult Handle(SelectUpgrade command);
+    ActionResult Handle(ClickObject command);
+    ActionResult Handle(OpenStation command);
+    ActionResult Handle(ChangeStation command);
+    ActionResult Handle(SetStarmap command);
+    ActionResult Handle(AddPlanetRoute command);
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+    <!-- Stops the walk up to the root targets, which copy into NebulaUnity relative to the project folder. -->
+</Project>

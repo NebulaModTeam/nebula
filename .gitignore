@@ -6,6 +6,8 @@
 # Nebula-specific files
 DevEnv.targets
 dist
+NebulaScenarios/launcher.json
+NebulaScenarios/**/*.feature.cs
 
 
 # User-specific files
