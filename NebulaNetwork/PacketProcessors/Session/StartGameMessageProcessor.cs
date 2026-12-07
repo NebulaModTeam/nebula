@@ -84,6 +84,9 @@ internal class StartGameMessageProcessor : PacketProcessor<StartGameMessage>
         }
         else
         {
+            // Back in the lobby, which the start button left: outside it, the menu's background game requests its
+            // factories from the host.
+            Multiplayer.Session.IsInLobby = true;
             InGamePopup.ShowInfo("Unavailable".Translate(), "The host is not ready to let you in, please wait!".Translate(),
                 "OK".Translate());
         }
