@@ -16,6 +16,10 @@
         <ProjectReference Include="..\NebulaScenarios.Contracts\NebulaScenarios.Contracts.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- LauncherConfig.ScriptsDir -->
+        <AssemblyMetadata Include="ScriptsDir" Value="$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine($(MSBuildProjectDirectory), '..', 'scripts'))))" />
+    </ItemGroup>
+    <ItemGroup>
         <None Include="..\launcher.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\launcher.json')" />
     </ItemGroup>
 </Project>
