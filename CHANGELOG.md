@@ -1,5 +1,8 @@
 ## Changelog
 
+0.9.27:
+- Compatible with game version 0.10.35.29659
+
 0.9.26:
 - Compatible with game version 0.10.35.29642
 - Fix Discord SDK warning
