@@ -11,7 +11,7 @@ Multiplayer tests against real game instances: a host and clients, each with the
 
 1. Start the game once and log in to Steam: new instances copy `Achievement`, `Property` and `options.xml` from its documents folder, and the game quits unless Steam runs logged in.
 2. Build Nebula as usual, which puts it into the game's `BepInEx/plugins`, then `dotnet build` in this folder (.NET 10 SDK).
-3. Copy `launcher.example.json` to `launcher.json`. It runs the Windows scripts; under Wine take the `.sh` lines from its comment.
+3. Copy `launcher.example.json` to `launcher.json` in this folder; the build copies it to the runner. It runs the Windows scripts; under Wine take the `.sh` lines from its comment.
 4. `dotnet test` in this folder. Only the unit tests: `dotnet test --filter FullyQualifiedName~NebulaScenarios.Tests`.
 
 The scripts are tested under Wine on macOS only, not yet on Windows or Linux.

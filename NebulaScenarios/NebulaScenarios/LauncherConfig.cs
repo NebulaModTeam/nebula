@@ -21,7 +21,7 @@ public class LauncherConfig
         var path = Path.Combine(AppContext.BaseDirectory, "launcher.json");
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException("Copy NebulaScenarios/launcher.example.json to launcher.json and adapt it", path);
+            throw new FileNotFoundException("Copy NebulaScenarios/launcher.example.json to NebulaScenarios/launcher.json, which the build copies here", path);
         }
         return Parse(File.ReadAllText(path), path);
     }

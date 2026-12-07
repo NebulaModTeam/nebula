@@ -65,6 +65,23 @@ public class ClusterTests
     }
 
     [TestMethod]
+    public async Task Get_StartsOneAtATimeAndFailsAtOnce()
+    {
+        // No agents; each start logs around a pause and fails.
+        var script = $"echo begin $0 >> '{log}'; sleep 1; echo end $0 >> '{log}'; exit 3";
+        var cluster = new Cluster(new LauncherConfig { Start = ["sh", "-c", script, "{name}"], AgentPort = agentPort });
+
+        var host = cluster.Get("host");
+        var client = cluster.Get("clientA");
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => host);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => client);
+
+        var lines = File.ReadAllLines(log).Select(line => line.Split(' ')).ToArray();
+        CollectionAssert.AreEqual(new[] { "begin", "end", "begin", "end" }, lines.Select(words => words[0]).ToArray());
+        Assert.AreEqual(lines[0][1], lines[1][1]);
+    }
+
+    [TestMethod]
     public async Task Restart_NeedsStopCommand()
     {
         var cluster = new Cluster(new LauncherConfig { AgentPort = agentPort });

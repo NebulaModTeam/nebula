@@ -12,6 +12,8 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     private static readonly TimeSpan stopTimeout = TimeSpan.FromMinutes(2);
 
     private readonly Dictionary<string, Task<Instance>> instances = [];
+    // A start may start Steam; two at once can leave it never logged in.
+    private readonly SemaphoreSlim starting = new(1, 1);
 
     public LauncherConfig Config => config;
 
@@ -56,7 +58,7 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         var instance = new Instance(name, Port(name));
         if (!await instance.TryConnect())
         {
-            Launch(name, Port(name));
+            await Launch(name, Port(name));
             var until = DateTime.UtcNow + startTimeout;
             while (!await instance.TryConnect())
             {
@@ -72,6 +74,7 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        starting.Dispose();
         foreach (var task in instances.Values.Where(t => t.IsCompletedSuccessfully))
         {
             if (config.KeepRunning)
@@ -115,23 +118,9 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
     }
 
     // Returns once the instance's process is gone, see launcher.example.json.
-    private async Task Stop(string name)
+    private Task Stop(string name)
     {
-        using var stop = Process.Start(Command(config.Stop, name))!;
-        using var timeout = new CancellationTokenSource(stopTimeout);
-        try
-        {
-            await stop.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            stop.Kill(true);
-            throw new TimeoutException($"Stopping {name} took over {stopTimeout}");
-        }
-        if (stop.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"Stopping {name} failed with exit code {stop.ExitCode}");
-        }
+        return Run(Command(config.Stop, name), $"Stopping {name}", stopTimeout);
     }
 
     private int Port(string name)
@@ -139,14 +128,43 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         return config.AgentPort + Array.IndexOf(names, name);
     }
 
-    private void Launch(string name, int agentPort)
+    // One at a time, each until its start command returned, see launcher.example.json.
+    private async Task Launch(string name, int agentPort)
     {
         var start = Command(config.Start, name);
         foreach (var arg in new[] { "-scenario-agent", agentPort.ToString(), "-scenario-name", name })
         {
             start.ArgumentList.Add(arg);
         }
-        Process.Start(start)!.Dispose();
+        await starting.WaitAsync();
+        try
+        {
+            await Run(start, $"Starting {name}", startTimeout);
+        }
+        finally
+        {
+            starting.Release();
+        }
+    }
+
+    // what: "Starting host", for errors
+    private static async Task Run(ProcessStartInfo command, string what, TimeSpan timeout)
+    {
+        using var process = Process.Start(command)!;
+        using var cancel = new CancellationTokenSource(timeout);
+        try
+        {
+            await process.WaitForExitAsync(cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill();
+            throw new TimeoutException($"{what} took over {timeout}");
+        }
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"{what} failed with exit code {process.ExitCode}");
+        }
     }
 
     private static ProcessStartInfo Command(string[] command, string name)
