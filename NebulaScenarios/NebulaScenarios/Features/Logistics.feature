@@ -27,6 +27,7 @@
       | charge power        | 150 MW     |
 
   # Routes hold for the whole galaxy, so every peer must know a route a client adds.
+  @fix:8589b11f
   Scenario: LO13 planet route
     Given a new game with host, client A and client B
     When client A adds a route from its planet to another planet for Iron ore

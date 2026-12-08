@@ -12,7 +12,7 @@
       | host, client A and client B |
 
   # Neither may wait on the other's join forever, and each must see the other.
-  @fix:8807f769
+  @fix:8807f769 @fix:e1a98350
   Scenario: SE03 two clients join at the same time
     Given a new game with host
     When client A and client B join at the same time
