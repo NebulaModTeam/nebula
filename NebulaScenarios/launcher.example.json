@@ -1,0 +1,15 @@
+{
+  // Copy to launcher.json (ignored by git). As is, it runs the Windows scripts in scripts/, which {scripts} stands for.
+  // Under Wine: ["{scripts}/instance.sh", "{name}"] and the same with stop.sh. JSON writes a backslash as \\.
+  // Starts instance {name} (host, clientA or clientB) and returns once the game runs; the runner starts one at a time.
+  // It appends -scenario-agent PORT -scenario-name NAME, so the agent plugin must be in that instance.
+  "start": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{scripts}/instance.ps1", "{name}"],
+  // Ends instance {name} and returns once its process is gone, killing it if it does not quit in time.
+  // Run on a restart, which needs it, and at the end of a run, both after the runner told the instance to quit.
+  "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{scripts}/stop.ps1", "{name}"],
+  // Agent ports are agentPort, agentPort + 1, ...; the host listens on hostPort.
+  "agentPort": 8601,
+  "hostPort": 8611,
+  // Keep the instances for the next run, which then reuses them.
+  "keepRunning": false
+}

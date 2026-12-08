@@ -1,0 +1,194 @@
+﻿#region
+
+using System.Collections.Generic;
+using NebulaModel;
+using NebulaScenarios.Contracts;
+using NebulaWorld;
+using UnityEngine;
+
+#endregion
+
+namespace NebulaScenarios.Agent;
+
+public class CommandHandler : ICommandHandler
+{
+    public Status Handle(GetStatus command)
+    {
+        var players = Multiplayer.IsActive ? Multiplayer.Session.Server?.Players : null;
+        return new Status
+        {
+            Name = ScenarioAgent.InstanceName,
+            Phase = GetPhase(),
+            Role = !Multiplayer.IsActive ? Role.None : Multiplayer.Session.LocalPlayer.IsHost ? Role.Host : Role.Client,
+            LocalPlanetId = GameMain.localPlanet?.id ?? 0,
+            Position = GameMain.mainPlayer == null ? null : Surface.ToArray(GameMain.mainPlayer.position),
+            Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
+            Connected = players?.Connected.Count ?? 0,
+            HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
+            Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name,
+            StationWindow = Stations.Shown()
+        };
+    }
+
+    public Done Handle(HostNewGame command)
+    {
+        Config.Options.HostPort = command.Port;
+        Menu.HostNewGame(command.Seed, command.StarCount);
+        return new Done();
+    }
+
+    public Done Handle(JoinGame command)
+    {
+        Menu.JoinGame(command.Address);
+        return new Done();
+    }
+
+    public Done Handle(StartGame command)
+    {
+        Menu.StartGame();
+        return new Done();
+    }
+
+    public Done Handle(LeaveGame command)
+    {
+        Menu.LeaveGame();
+        return new Done();
+    }
+
+    public Snapshot Handle(GetSnapshot command)
+    {
+        return GameState.Capture();
+    }
+
+    public Done Handle(SendBarrier command)
+    {
+        Barrier.Send(command.Id);
+        return new Done();
+    }
+
+    public int Handle(GetBarrier command)
+    {
+        return Barrier.Reached;
+    }
+
+    public List<string> Handle(TakeErrors command)
+    {
+        return ScenarioAgent.Errors.Take();
+    }
+
+    public Dictionary<int, int> Handle(GetInventory command)
+    {
+        return GameState.Inventory();
+    }
+
+    public Done Handle(Quit command)
+    {
+        // After this reply went out.
+        ScenarioAgent.RunOnMainThread(Application.Quit);
+        return new Done();
+    }
+
+    public int Handle(GiveItems command)
+    {
+        return Setup.GiveItems(command.ItemId, command.Count);
+    }
+
+    public Done Handle(UnlockItem command)
+    {
+        Setup.UnlockItem(command.ItemId);
+        return new Done();
+    }
+
+    public string Handle(UnlockTech command)
+    {
+        return Setup.UnlockTech(command.TechId);
+    }
+
+    public Done Handle(MovePlayer command)
+    {
+        Setup.MovePlayer(command.East, command.North);
+        return new Done();
+    }
+
+    public Ui Handle(GetUi command)
+    {
+        return UiState.Capture();
+    }
+
+    public Dictionary<int, int> Handle(GetBuildings command)
+    {
+        return GameState.Buildings();
+    }
+
+    public Dictionary<string, string> Handle(GetStation command)
+    {
+        var factory = GameMain.localPlanet?.factory;
+        var station = Stations.First(factory);
+        return station == null ? [] : new Dictionary<string, string>(Stations.Read(factory, station));
+    }
+
+    public ActionResult Handle(SelectBuilding command)
+    {
+        return Building.Select(command.ItemId);
+    }
+
+    public ActionResult Handle(ClickBuild command)
+    {
+        return Building.Click(command.East, command.North);
+    }
+
+    public ActionResult Handle(SelectDismantle command)
+    {
+        return Building.SelectDismantle();
+    }
+
+    public ActionResult Handle(SelectUpgrade command)
+    {
+        return Building.SelectUpgrade();
+    }
+
+    public ActionResult Handle(ClickObject command)
+    {
+        return Building.ClickObject(command.ItemId, command.Index);
+    }
+
+    public ActionResult Handle(OpenStation command)
+    {
+        return Stations.Open();
+    }
+
+    public ActionResult Handle(ChangeStation command)
+    {
+        return Stations.Change(command.Setting, command.Value);
+    }
+
+    public ActionResult Handle(SetStarmap command)
+    {
+        return Routes.SetStarmap(command.Open);
+    }
+
+    public ActionResult Handle(AddPlanetRoute command)
+    {
+        return Routes.AddPlanetRoute(command.ItemId);
+    }
+
+    private static Phase GetPhase()
+    {
+        var inGame = !DSPGame.IsMenuDemo && GameMain.isRunning && GameMain.mainPlayer != null;
+        if (inGame && (!Multiplayer.IsActive || Multiplayer.Session.IsGameLoaded))
+        {
+            return Phase.InGame;
+        }
+        if (Multiplayer.IsActive && Multiplayer.Session.IsInLobby)
+        {
+            return Phase.Lobby;
+        }
+        if (inGame || Multiplayer.IsActive || GameMain.isLoading)
+        {
+            return Phase.Loading;
+        }
+        // The menu opens before its background demo game runs; Nebula's menu actions need that game's data.
+        var menuReady = DSPGame.IsMenuDemo && GameMain.isRunning && UIRoot.instance.uiMainMenu.active;
+        return menuReady ? Phase.Menu : Phase.Starting;
+    }
+}
