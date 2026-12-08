@@ -1,5 +1,11 @@
 ## Changelog
 
+0.9.27:
+- Compatible with game version 0.10.35.29659
+- Keep the last mecha data of a leaving client
+- Let two clients join at the same time
+- Relay a client's route change to the other clients
+
 0.9.26:
 - Compatible with game version 0.10.35.29642
 - Fix Discord SDK warning

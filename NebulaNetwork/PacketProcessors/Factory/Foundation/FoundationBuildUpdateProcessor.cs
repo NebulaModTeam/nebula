@@ -76,7 +76,7 @@ internal class FoundationBuildUpdateProcessor : PacketProcessor<FoundationBuildU
                 using (Multiplayer.Session.Factories.IsIncomingRequest.On())
                 {
                     factory.FlattenTerrainReform(center, packet.Radius, packet.ReformSize, packet.VeinBuried,
-                        packet.KeepVeges, out _, packet.Fade0);
+                        packet.KeepVeges, packet.Fade0);
                 }
                 var platformSystem = factory.platformSystem;
                 for (var i = 0; i < area; i++)
