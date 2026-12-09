@@ -1,7 +1,7 @@
 ﻿Feature: Logistics
 
   # Client A changes one setting per row in the station's window; the host and every other peer must follow.
-  @fix:b5c2e37a @fix:aa1ea5ff
+  @fix:b5c2e37a @fix:c60039c4
   Scenario Outline: LO03 station settings
     Given a new game with host, client A and client B
     And the Interstellar logistics station is unlocked
