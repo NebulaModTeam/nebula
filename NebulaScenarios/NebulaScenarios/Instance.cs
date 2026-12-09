@@ -16,6 +16,9 @@ public class Instance(string name, int agentPort) : IAsyncDisposable
 
     public string Name => name;
 
+    // False once the game closed the connection, e.g. by crashing.
+    public bool IsOpen => socket is { State: WebSocketState.Open };
+
     public async Task<bool> TryConnect()
     {
         var candidate = new ClientWebSocket();

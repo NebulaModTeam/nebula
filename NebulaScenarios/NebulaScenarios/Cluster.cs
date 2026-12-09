@@ -32,6 +32,12 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
 
     public Task<Instance> Get(string name)
     {
+        // One that crashed is started anew, instead of failing every scenario after it.
+        if (instances.TryGetValue(name, out var known) && known.IsCompletedSuccessfully && !known.Result.IsOpen &&
+            config.Stop.Length > 0)
+        {
+            instances[name] = Revive(name);
+        }
         if (!instances.TryGetValue(name, out var instance))
         {
             instances[name] = instance = Connect(name);
@@ -51,6 +57,12 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         await Quit(old);
         await Stop(name);
         return await Get(name);
+    }
+
+    private async Task<Instance> Revive(string name)
+    {
+        await Stop(name);
+        return await Connect(name);
     }
 
     private async Task<Instance> Connect(string name)
