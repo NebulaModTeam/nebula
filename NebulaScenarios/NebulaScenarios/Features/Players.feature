@@ -23,6 +23,18 @@
       | client A | host     | the home planet  |
       | client A | host     | another planet   |
 
+  # What the game logic reads for enemies and skills: the universe position of a player on a planet the observer is not on.
+  Scenario Outline: PL01 the game logic holds a player on another planet where it is
+    Given a new game with host and client A
+    And <observer> is at the home planet
+    When <actor> travels to another planet
+    Then the game logic of every peer holds <actor> where it is in the universe
+
+    Examples:
+      | actor    | observer |
+      | host     | client A |
+      | client A | host     |
+
   # The warper is taken once at the start, not while the warp goes on or ends.
   Scenario Outline: PL03 warp between stars consumes one warper
     Given a new game with host and client A
