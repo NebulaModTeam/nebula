@@ -140,7 +140,7 @@ public static class GameState
     private static void AddFactory(Snapshot snapshot, PlanetFactory factory)
     {
         var area = Area(snapshot, $"planet {factory.planetId}");
-        area["terrain"] = TerrainHash(factory.planet.data.modData);
+        area["terrain"] = factory.planet.data.modData == null ? "none" : Digest.Of(factory.planet.data.modData);
         for (var i = 1; i < factory.entityCursor; i++)
         {
             ref var entity = ref factory.entityPool[i];
@@ -164,21 +164,6 @@ public static class GameState
                 area[$"station {station.id} {setting.Key}"] = setting.Value;
             }
         }
-    }
-
-    // The reform of the ground, as foundations and the sandbox's reform tools leave it.
-    private static string TerrainHash(byte[] modData)
-    {
-        if (modData == null)
-        {
-            return "none";
-        }
-        var hash = 17;
-        foreach (var value in modData)
-        {
-            hash = unchecked(hash * 31 + value);
-        }
-        return hash.ToString(CultureInfo.InvariantCulture);
     }
 
     private static SortedDictionary<string, string> Area(Snapshot snapshot, string name)

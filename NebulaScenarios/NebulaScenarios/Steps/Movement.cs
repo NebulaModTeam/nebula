@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using NebulaScenarios.Contracts;
 
 namespace NebulaScenarios.Steps;

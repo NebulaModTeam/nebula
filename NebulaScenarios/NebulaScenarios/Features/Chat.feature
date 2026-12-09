@@ -54,7 +54,7 @@
   Scenario Outline: CH02 chat commands answer valid and invalid input
     Given a new game with host and client A
     When <actor> types the commands:
-      | command               | type                | text                      |
+      | command               | type                 | text                      |
       | /help                 | CommandOutputMessage | Known commands            |
       | /help who             | CommandOutputMessage | Aliases                   |
       | /help nosuchcommand   | CommandErrorMessage  | was not found             |
@@ -87,10 +87,10 @@
   Scenario Outline: CH02 usage messages name the arguments
     Given a new game with host and client A
     When <actor> types the commands:
-      | command      | type                | text               |
-      | /whisper     | CommandUsageMessage | <player> <message> |
-      | /server      | CommandUsageMessage | login <password>   |
-      | /playerdata  | CommandUsageMessage | load <hashString>  |
+      | command     | type                | text               |
+      | /whisper    | CommandUsageMessage | <player> <message> |
+      | /server     | CommandUsageMessage | login <password>   |
+      | /playerdata | CommandUsageMessage | load <hashString>  |
     Then no peer logged an error
 
     Examples:

@@ -81,6 +81,20 @@
     And all peers agree
     And no peer logged an error
 
+  # Each mecha sends its own drones; none may be left out or stay away when two players build at once.
+  Scenario: PL05 drones of two players build at once
+    Given a new game with host, client A and client B
+    And the Tesla tower is unlocked
+    And host has 1 Tesla tower
+    And client A has 1 Tesla tower
+    When host and client A build a Tesla tower at once, 8 m east and 8 m north
+    Then all prebuilds are built
+    And every mecha has its drones back
+    And host used 1 Tesla tower
+    And client A used 1 Tesla tower
+    And all peers agree
+    And no peer logged an error
+
   # Half of every stack is dropped on death, and respawning costs nothing in multiplayer.
   @fix:68062955
   Scenario Outline: PL07 a player dies and respawns
@@ -152,19 +166,4 @@
     And client A leaves
     And client A rejoins
     Then every peer sees the mecha appearance of client A
-    And no peer logged an error
-
-  # Each mecha sends its own drones; none may be left out or stay away when two players build at once.
-  Scenario: PL05 drones of two players build at once
-    Given a new game with host, client A and client B
-    And the Tesla tower is unlocked
-    And host has 1 Tesla tower
-    And client A has 1 Tesla tower
-    When host and client A build a Tesla tower at once, 8 m east and 8 m north
-    Then all peers agree
-    And all prebuilds are built
-    And every mecha has its drones back
-    And host used 1 Tesla tower
-    And client A used 1 Tesla tower
-    And all peers agree
     And no peer logged an error

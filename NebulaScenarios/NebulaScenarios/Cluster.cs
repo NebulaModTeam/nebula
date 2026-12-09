@@ -36,7 +36,7 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         if (instances.TryGetValue(name, out var known) && known.IsCompletedSuccessfully && !known.Result.IsOpen &&
             config.Stop.Length > 0)
         {
-            instances[name] = Revive(name);
+            instances[name] = Revive(known.Result);
         }
         if (!instances.TryGetValue(name, out var instance))
         {
@@ -59,10 +59,11 @@ public class Cluster(LauncherConfig config) : IAsyncDisposable
         return await Get(name);
     }
 
-    private async Task<Instance> Revive(string name)
+    private async Task<Instance> Revive(Instance old)
     {
-        await Stop(name);
-        return await Connect(name);
+        await old.DisposeAsync();
+        await Stop(old.Name);
+        return await Connect(old.Name);
     }
 
     private async Task<Instance> Connect(string name)

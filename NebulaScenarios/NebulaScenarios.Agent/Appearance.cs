@@ -2,7 +2,6 @@
 
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using NebulaScenarios.Contracts;
 using UnityEngine;
 
@@ -21,8 +20,7 @@ public static class Appearance
         {
             appearance.Export(writer);
         }
-        using var md5 = MD5.Create();
-        return string.Concat(md5.ComputeHash(stream.ToArray()).Take(4).Select(b => b.ToString("x2")));
+        return Digest.Of(stream.ToArray());
     }
 
     // The first main color, set from the color; different for each name.
