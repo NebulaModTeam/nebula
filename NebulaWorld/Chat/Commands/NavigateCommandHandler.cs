@@ -40,6 +40,10 @@ public class NavigateCommandHandler : IChatCommandHandler
                 case "player":
                 case "p":
                     {
+                        if (parameters.Length < 2)
+                        {
+                            throw new ChatCommandUsageException("Not enough arguments!".Translate());
+                        }
                         isNumeric = ushort.TryParse(parameters[1], out var playerId);
 
                         if (isNumeric)
