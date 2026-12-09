@@ -33,7 +33,7 @@ public static class PlayerState
                 StarId = GameMain.localStar?.id ?? 0,
                 Position = Surface.ToArray(player.position),
                 UPosition = [player.uPosition.x, player.uPosition.y, player.uPosition.z],
-                Speed = planet?.GetUniversalVelocityAtLocalPoint(GameMain.gameTime, player.position).magnitude ?? 0,
+                Speed = planet?.GetUniversalVelocityAtLocalPoint(GameMain.gameTime, player.position).magnitude ?? player.uVelocity.magnitude,
                 Alive = player.isAlive,
                 Warping = player.warping,
                 Appearance = Appearance.Hash(player.mecha.appearance)

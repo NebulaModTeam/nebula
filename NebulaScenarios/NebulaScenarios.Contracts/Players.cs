@@ -18,7 +18,7 @@ public class PlayerView
     public float[] Position { get; set; }
     // [x, y, z] in the universe
     public double[] UPosition { get; set; }
-    // Meters per second the planet moves the player along; the universe position of two views differs by that per second of delay.
+    // Meters per second the player moves in the universe, by its planet or on its own; two views of it differ by that per second of delay.
     public double Speed { get; set; }
     public bool Alive { get; set; }
     public bool Warping { get; set; }
