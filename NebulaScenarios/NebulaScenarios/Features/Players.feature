@@ -20,6 +20,8 @@
       | actor    | observer | where            |
       | host     | client A | the home planet  |
       | host     | client A | another planet   |
+      | client A | host     | the home planet  |
+      | client A | host     | another planet   |
 
   # The warper is taken once at the start, not while the warp goes on or ends.
   Scenario Outline: PL03 warp between stars consumes one warper
