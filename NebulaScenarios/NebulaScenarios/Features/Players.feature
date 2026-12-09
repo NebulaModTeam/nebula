@@ -59,6 +59,7 @@
       | host     | client A | the home planet |
       | host     | client A | another planet  |
       | client A | host     | the home planet |
+      | client A | host     | another planet  |
 
   # The upgrades are in the research, which the host unlocks; a joiner's mecha takes them from what the host sends.
   @fix:0af62e38
