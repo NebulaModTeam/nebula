@@ -41,6 +41,13 @@ public class CheckSteps(Game game, Inventories inventories)
     [Then("^(host|client [A-Z]) ((?:used|got) .+)$")]
     public async Task ThenPeerUsedOrGot(string peer, string changes)
     {
+        var expected = Parse(changes);
+        await game.PassBarrier();
+        AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
+    }
+
+    private static Dictionary<int, int> Parse(string changes)
+    {
         var expected = new Dictionary<int, int>();
         foreach (var change in changes.Split(" and "))
         {
@@ -49,8 +56,17 @@ public class CheckSteps(Game game, Inventories inventories)
             var count = int.Parse(match.Groups[2].Value);
             expected[Protos.Items.Id(match.Groups[3].Value)] = match.Groups[1].Value == "used" ? -count : count;
         }
+        return expected;
+    }
+
+    // The death drops half of each stack; a single stack per item.
+    [Then("^(host|client [A-Z]) lost half of what it carried$")]
+    public async Task ThenPeerLostHalf(string peer)
+    {
         await game.PassBarrier();
-        AssertChange(expected, await inventories.Change(game.Peer(peer)), peer);
+        var lost = inventories.Before(game.Peer(peer)).ToDictionary(item => item.Key, item => -(int)(item.Value * 0.5f))
+            .Where(item => item.Value != 0).ToDictionary(item => item.Key, item => item.Value);
+        AssertChange(lost, await inventories.Change(game.Peer(peer)), peer);
     }
 
     [Then("^no (other inventory|inventory) changed$")]

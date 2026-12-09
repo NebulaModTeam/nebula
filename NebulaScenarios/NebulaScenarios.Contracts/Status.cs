@@ -22,6 +22,14 @@ public class Status
     public Phase Phase { get; set; }
     public Role Role { get; set; }
     public int LocalPlanetId { get; set; }
+    // 0 outside every star's range
+    public int LocalStarId { get; set; }
+    public bool Warping { get; set; }
+    public bool Sandbox { get; set; }
+    // Fast travel under way
+    public bool Travelling { get; set; }
+    // Astro the navigation indicator points to, 0 for none
+    public int Indicator { get; set; }
     // [x, y, z] of the local player on the local planet
     public float[] Position { get; set; }
     // Host only: clients in the lobby or loading, and clients fully in the game

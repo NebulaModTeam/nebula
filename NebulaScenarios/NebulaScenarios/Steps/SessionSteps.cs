@@ -8,7 +8,6 @@ namespace NebulaScenarios.Steps;
 public class SessionSteps(Cluster cluster, Game game)
 {
     private static readonly TimeSpan loadTimeout = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan settleTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan startAgainDelay = TimeSpan.FromSeconds(2);
     private const int Seed = 1;
     private const int StarCount = 20;
@@ -19,6 +18,18 @@ public class SessionSteps(Cluster cluster, Game game)
     // e.g. "host, client A and client B"; the host first.
     [Given("^a new game with (.+)$")]
     public async Task GivenANewGameWith(string[] peers)
+    {
+        await NewGame(peers, false);
+    }
+
+    // With the sandbox tools on, as the lobby's sandbox toggle does.
+    [Given("^a new sandbox game with (.+)$")]
+    public async Task GivenANewSandboxGameWith(string[] peers)
+    {
+        await NewGame(peers, true);
+    }
+
+    private async Task NewGame(string[] peers, bool sandbox)
     {
         // Starts those not running yet
         await Task.WhenAll(peers.Select(cluster.Get));
@@ -36,10 +47,12 @@ public class SessionSteps(Cluster cluster, Game game)
             {
                 Console.WriteLine($"{instance.Name} before this scenario: {error}");
             }
+            // Chat of the previous scenario
+            await instance.Send(new TakeChat());
         }
 
         var host = instances[0];
-        await host.Send(new HostNewGame { Seed = Seed, StarCount = StarCount, Port = cluster.Config.HostPort });
+        await host.Send(new HostNewGame { Seed = Seed, StarCount = StarCount, Port = cluster.Config.HostPort, Sandbox = sandbox });
         await host.WaitFor(s => s is { Phase: Phase.Lobby, Role: Role.Host }, loadTimeout, "host lobby");
         await host.Send(new StartGame());
         await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
@@ -53,10 +66,10 @@ public class SessionSteps(Cluster cluster, Game game)
     public async Task GivenPeerStands(string peer, int meters, string direction)
     {
         var instance = game.Peer(peer);
-        var from = await Settle(instance);
+        var from = await instance.Settle();
         var (east, north) = Compass.Offset(meters, direction);
         await instance.Send(new MovePlayer { East = east, North = north });
-        var to = await Settle(instance);
+        var to = await instance.Settle();
         // Along the ground: a new player starts in the air.
         var moved = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(from), Vector3.Normalize(to)), -1f, 1f)) * to.Length();
         Assert.AreEqual(meters, moved, 1f, $"distance {peer} moved");
@@ -71,6 +84,16 @@ public class SessionSteps(Cluster cluster, Game game)
         await client.Send(new LeaveGame());
         await client.WaitFor(s => s.Phase == Phase.Menu, loadTimeout, "main menu");
         await game.Host.WaitFor(s => s.Connected == connected - 1, loadTimeout, $"{name} gone");
+    }
+
+    // A player new to this game, after the host started it.
+    [When("^(client [A-Z]) joins$")]
+    public async Task WhenClientJoins(string name)
+    {
+        var client = await cluster.Get(Cluster.InstanceName(name));
+        await ToMainMenu(client);
+        game.Peers = [.. game.Peers, client];
+        await Join(game.Host, client, false);
     }
 
     [When("^(client [A-Z]) rejoins$")]
@@ -100,10 +123,10 @@ public class SessionSteps(Cluster cluster, Game game)
     public async Task ThenClientIsBackWhereItLeft(string name)
     {
         var client = game.Peer(name);
-        var back = await Settle(client);
+        var back = await client.Settle();
         var left = departures[name];
         Assert.AreEqual(left.LocalPlanetId, (await client.Send(new GetStatus())).LocalPlanetId, $"planet of {name}");
-        Assert.AreEqual(0f, Vector3.Distance(Position(left), back), 1f, $"distance of {name} from where it left");
+        Assert.AreEqual(0f, Vector3.Distance(Movement.Position(left), back), 1f, $"distance of {name} from where it left");
     }
 
     [StepArgumentTransformation("(.+)")]
@@ -145,32 +168,6 @@ public class SessionSteps(Cluster cluster, Game game)
             } while (status.Phase == Phase.Lobby && DateTime.UtcNow < until);
             Assert.AreEqual(Phase.InGame, status.Phase, $"{client.Name}: the host still refuses the start after {loadTimeout}");
         }
-    }
-
-    // Until the player stops moving, e.g. after a fall.
-    private static async Task<Vector3> Settle(Instance instance)
-    {
-        var until = DateTime.UtcNow + settleTimeout;
-        var last = Position(await instance.Send(new GetStatus()));
-        while (true)
-        {
-            await Task.Delay(500);
-            var now = Position(await instance.Send(new GetStatus()));
-            if (Vector3.Distance(last, now) < 0.01f)
-            {
-                return now;
-            }
-            if (DateTime.UtcNow > until)
-            {
-                throw new TimeoutException($"{instance.Name} still moves after {settleTimeout}");
-            }
-            last = now;
-        }
-    }
-
-    private static Vector3 Position(Status status)
-    {
-        return new Vector3(status.Position[0], status.Position[1], status.Position[2]);
     }
 
     // A process that never gets there, e.g. stuck in a join, is started anew.

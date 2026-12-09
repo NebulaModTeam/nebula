@@ -18,6 +18,11 @@ public static class Building
         {
             return ActionResult.Of(Outcome.Missing, $"item {itemId} is not in the build menu");
         }
+        // Picking the item in hand again would put it away.
+        if (GameMain.mainPlayer.inhandItemId == itemId)
+        {
+            return ActionResult.Of(Outcome.Done);
+        }
         var menu = UIRoot.instance.uiGame.buildMenu;
         if (menu.currentCategory != item.BuildIndex / 100)
         {

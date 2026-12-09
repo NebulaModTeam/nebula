@@ -21,6 +21,11 @@ public class CommandHandler : ICommandHandler
             Phase = GetPhase(),
             Role = !Multiplayer.IsActive ? Role.None : Multiplayer.Session.LocalPlayer.IsHost ? Role.Host : Role.Client,
             LocalPlanetId = GameMain.localPlanet?.id ?? 0,
+            LocalStarId = GameMain.localStar?.id ?? 0,
+            Warping = GameMain.mainPlayer?.warping ?? false,
+            Sandbox = GameMain.sandboxToolsEnabled,
+            Indicator = GameMain.mainPlayer?.navigation.indicatorAstroId ?? 0,
+            Travelling = GameMain.mainPlayer?.fastTravelling ?? false,
             Position = GameMain.mainPlayer == null ? null : Surface.ToArray(GameMain.mainPlayer.position),
             Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
             Connected = players?.Connected.Count ?? 0,
@@ -33,7 +38,7 @@ public class CommandHandler : ICommandHandler
     public Done Handle(HostNewGame command)
     {
         Config.Options.HostPort = command.Port;
-        Menu.HostNewGame(command.Seed, command.StarCount);
+        Menu.HostNewGame(command.Seed, command.StarCount, command.Sandbox);
         return new Done();
     }
 
@@ -170,6 +175,82 @@ public class CommandHandler : ICommandHandler
     public ActionResult Handle(AddPlanetRoute command)
     {
         return Routes.AddPlanetRoute(command.ItemId);
+    }
+
+    public int Handle(TravelTo command)
+    {
+        return Travel.To(command.Place);
+    }
+
+    public int Handle(LoadWarpers command)
+    {
+        return Setup.LoadWarpers(command.Count);
+    }
+
+    public Done Handle(UnlockFunctions command)
+    {
+        Setup.UnlockFunctions(command.Functions);
+        return new Done();
+    }
+
+    public ActionResult Handle(SendChat command)
+    {
+        return Chat.Send(command.Text);
+    }
+
+    public ActionResult Handle(SendChatLink command)
+    {
+        return Chat.SendLink(command.Place, command.Position);
+    }
+
+    public ActionResult Handle(ClickChatLink command)
+    {
+        return Chat.ClickLink(command.Right);
+    }
+
+    public ActionResult Handle(AimAt command)
+    {
+        return Travel.Aim(command.Place);
+    }
+
+    public ActionResult Handle(PressWarp command)
+    {
+        return Travel.PressWarp();
+    }
+
+    public ActionResult Handle(ApplyMechaAppearance command)
+    {
+        return Appearance.Apply(ScenarioAgent.InstanceName);
+    }
+
+    public ActionResult Handle(Respawn command)
+    {
+        return Death.Respawn();
+    }
+
+    public ActionResult Handle(ReformPlanet command)
+    {
+        return Sandbox.Reform(command.Revert);
+    }
+
+    public ActionResult Handle(UnlockInTechTree command)
+    {
+        return Sandbox.Unlock(command.TechId);
+    }
+
+    public PlayerViews Handle(GetPlayers command)
+    {
+        return PlayerState.Capture();
+    }
+
+    public MechaState Handle(GetMecha command)
+    {
+        return PlayerState.Mecha();
+    }
+
+    public List<ChatLine> Handle(TakeChat command)
+    {
+        return Chat.Take();
     }
 
     private static Phase GetPhase()

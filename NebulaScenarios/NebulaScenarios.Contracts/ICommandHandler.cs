@@ -35,4 +35,19 @@ public interface ICommandHandler
     ActionResult Handle(ChangeStation command);
     ActionResult Handle(SetStarmap command);
     ActionResult Handle(AddPlanetRoute command);
+    int Handle(TravelTo command);
+    int Handle(LoadWarpers command);
+    Done Handle(UnlockFunctions command);
+    ActionResult Handle(SendChat command);
+    ActionResult Handle(SendChatLink command);
+    ActionResult Handle(ClickChatLink command);
+    ActionResult Handle(AimAt command);
+    ActionResult Handle(PressWarp command);
+    ActionResult Handle(ApplyMechaAppearance command);
+    ActionResult Handle(Respawn command);
+    ActionResult Handle(ReformPlanet command);
+    ActionResult Handle(UnlockInTechTree command);
+    PlayerViews Handle(GetPlayers command);
+    MechaState Handle(GetMecha command);
+    List<ChatLine> Handle(TakeChat command);
 }
