@@ -7,6 +7,9 @@ namespace NebulaScenarios;
 // One game instance, controlled through its agent.
 public class Instance(string name, int agentPort) : IAsyncDisposable
 {
+    // The agent answers on the game's main thread; a frozen game never does.
+    private static readonly TimeSpan replyTimeout = TimeSpan.FromMinutes(3);
+
     private readonly SemaphoreSlim gate = new(1, 1);
     private ClientWebSocket? socket;
     private int nextId;
@@ -46,7 +49,7 @@ public class Instance(string name, int agentPort) : IAsyncDisposable
             await socket.SendAsync(request, WebSocketMessageType.Text, true, CancellationToken.None);
             while (true)
             {
-                var (replyId, result) = Wire.ReadReply(await Receive(socket));
+                var (replyId, result) = Wire.ReadReply(await Receive(socket, command));
                 if (replyId == id)
                 {
                     return (T)result(typeof(T));
@@ -94,14 +97,22 @@ public class Instance(string name, int agentPort) : IAsyncDisposable
         gate.Dispose();
     }
 
-    private static async Task<string> Receive(ClientWebSocket socket)
+    private async Task<string> Receive(ClientWebSocket socket, Command command)
     {
         var buffer = new byte[8192];
         using var message = new MemoryStream();
+        using var timeout = new CancellationTokenSource(replyTimeout);
         WebSocketReceiveResult result;
         do
         {
-            result = await socket.ReceiveAsync(buffer, CancellationToken.None);
+            try
+            {
+                result = await socket.ReceiveAsync(buffer, timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new TimeoutException($"{name} did not answer {command.GetType().Name} within {replyTimeout}, the game is frozen");
+            }
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 throw new WebSocketException("Agent closed the connection");
