@@ -50,6 +50,7 @@
       | client A | host     | the home planet | another planet |
 
   # Valid and invalid arguments of every command; a command must answer and not throw. Admin login needs a dedicated server.
+  @fix:c0736d66
   Scenario Outline: CH02 chat commands answer valid and invalid input
     Given a new game with host and client A
     When <actor> types the commands:

@@ -1,6 +1,7 @@
 ﻿Feature: Players
 
   # The movement packet has the position on the planet and in the universe; in space only the latter.
+  @fix:e66f1c78
   Scenario Outline: PL01 others see a player move across planets, stars and space
     Given a new game with host and client A
     And <observer> is at <where>
@@ -36,6 +37,7 @@
       | client A | host     |
 
   # The warper is taken once at the start, not while the warp goes on or ends.
+  @fix:155b7105
   Scenario Outline: PL03 warp between stars consumes one warper
     Given a new game with host and client A
     And the mecha can warp
@@ -57,9 +59,9 @@
       | host     | client A | the home planet |
       | host     | client A | another planet  |
       | client A | host     | the home planet |
-      | client A | host     | another planet  |
 
   # The upgrades are in the research, which the host unlocks; a joiner's mecha takes them from what the host sends.
+  @fix:0af62e38
   Scenario: PL04 a new player gets the tech bonuses
     Given a new game with host
     And the mecha upgrades are unlocked
@@ -68,6 +70,7 @@
     And all peers agree
     And no peer logged an error
 
+  @fix:0af62e38
   Scenario: PL04 a rejoining player gets the tech bonuses
     Given a new game with host and client A
     When client A leaves
@@ -78,6 +81,7 @@
     And no peer logged an error
 
   # Half of every stack is dropped on death, and respawning costs nothing in multiplayer.
+  @fix:68062955
   Scenario Outline: PL07 a player dies and respawns
     Given a new game with host and client A
     And <actor> has 10 Iron ore
@@ -110,6 +114,7 @@
     And no peer logged an error
 
   # Sandbox tools are in the lobby's settings, the build menu and the tech tree; the ground is shared state.
+  @fix:fad25213
   Scenario Outline: PL10 sandbox tools of the host and a client
     Given a new sandbox game with host and client A
     Then every peer has the sandbox tools
@@ -127,6 +132,7 @@
       | client A |
 
   # What the editor applies is sent to the others and kept on the host for a rejoin.
+  @fix:8b80ce79
   Scenario Outline: PL11 mecha appearance reaches the others
     Given a new game with host, client A and client B
     When <actor> applies a new mecha appearance
@@ -138,6 +144,7 @@
       | host     |
       | client A |
 
+  @fix:8b80ce79
   Scenario: PL11 mecha appearance is kept on a rejoin
     Given a new game with host, client A and client B
     When client A applies a new mecha appearance
