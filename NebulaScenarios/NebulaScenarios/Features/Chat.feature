@@ -81,3 +81,18 @@
       | actor    |
       | host     |
       | client A |
+
+  # The message a mistyped command gets names what to type instead.
+  Scenario Outline: CH02 usage messages name the arguments
+    Given a new game with host and client A
+    When <actor> types the commands:
+      | command      | type                | text               |
+      | /whisper     | CommandUsageMessage | <player> <message> |
+      | /server      | CommandUsageMessage | login <password>   |
+      | /playerdata  | CommandUsageMessage | load <hashString>  |
+    Then no peer logged an error
+
+    Examples:
+      | actor    |
+      | host     |
+      | client A |
