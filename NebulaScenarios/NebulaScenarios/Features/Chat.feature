@@ -98,12 +98,12 @@
       | host     |
       | client A |
 
-  # The command reads the name after "player" without checking that there is one.
+  # Without a name the command must ask for one, not throw.
   Scenario Outline: CH02 navigate to a player without a name
     Given a new game with host and client A
     When <actor> types the commands:
-      | command          | type                | text            |
-      | /navigate player | CommandErrorMessage | Failed to start |
+      | command          | type                | text          |
+      | /navigate player | CommandUsageMessage | Invalid usage |
     Then no peer logged an error
 
     Examples:
