@@ -4,16 +4,18 @@
   @fix:e66f1c78
   Scenario Outline: PL01 others see a player move across planets, stars and space
     Given a new game with host and client A
+    And the mecha can warp
+    And <actor> loads 5 Space warpers into the mecha
     And <observer> is at <where>
     And <actor> stands 30 m east
     Then every peer sees <actor> where it is
-    When <actor> travels to another planet
+    When <actor> flies to another planet
     Then every peer sees <actor> where it is
-    When <actor> travels to another star
+    When <actor> flies to another star
     Then every peer sees <actor> where it is
-    When <actor> travels to deep space
+    When <actor> flies to deep space
     Then every peer sees <actor> where it is
-    When <actor> travels to the home planet
+    When <actor> flies to the home planet
     Then every peer sees <actor> where it is
     And no peer logged an error
 
@@ -27,8 +29,9 @@
   # What the game logic reads for enemies and skills: the universe position of a player on a planet the observer is not on.
   Scenario Outline: PL01 the game logic holds a player on another planet where it is
     Given a new game with host and client A
+    And the mecha can warp
     And <observer> is at the home planet
-    When <actor> travels to another planet
+    When <actor> flies to another planet
     Then the game logic of every peer holds <actor> where it is in the universe
 
     Examples:
@@ -43,7 +46,7 @@
     And the mecha can warp
     And <actor> loads 2 Space warpers into the mecha
     And <observer> is at <where>
-    And <actor> is at its orbit
+    And <actor> has flown to its orbit
     When <actor> starts warping toward another star
     Then every peer sees <actor> warping
     And <actor> used 1 Space warper

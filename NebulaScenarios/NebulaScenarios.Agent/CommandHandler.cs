@@ -26,6 +26,8 @@ public class CommandHandler : ICommandHandler
             Sandbox = GameMain.sandboxToolsEnabled,
             Indicator = GameMain.mainPlayer?.navigation.indicatorAstroId ?? 0,
             Travelling = GameMain.mainPlayer?.fastTravelling ?? false,
+            Flight = Pilot.Stage,
+            Movement = GameMain.mainPlayer?.movementState.ToString(),
             Position = GameMain.mainPlayer == null ? null : Surface.ToArray(GameMain.mainPlayer.position),
             Joining = players == null ? 0 : players.Pending.Count + players.Syncing.Count,
             Connected = players?.Connected.Count ?? 0,
@@ -180,6 +182,11 @@ public class CommandHandler : ICommandHandler
     public int Handle(TravelTo command)
     {
         return Travel.To(command.Place);
+    }
+
+    public int Handle(FlyTo command)
+    {
+        return Pilot.Fly(command.Place);
     }
 
     public int Handle(LoadWarpers command)

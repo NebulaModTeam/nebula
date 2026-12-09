@@ -8,6 +8,7 @@ namespace NebulaScenarios.Steps;
 public class PlayerSteps(Game game)
 {
     private static readonly TimeSpan travelTimeout = TimeSpan.FromMinutes(6);
+    private static readonly TimeSpan flightTimeout = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan warpTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan respawnTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan seeTimeout = TimeSpan.FromSeconds(15);
@@ -33,13 +34,35 @@ public class PlayerSteps(Game game)
 
     // Setup: the game's fast travel, for a peer whose position is only the starting state.
     [Given($"^(host|client [A-Z]) is at ({Places})$")]
-    [When($"^(host|client [A-Z]) travels to ({Places})$")]
     public async Task GivenPeerIsAt(string peer, Place place)
     {
         var instance = game.Peer(peer);
         var planet = await instance.Send(new TravelTo { Place = place });
-        await instance.WaitFor(s => s.Phase == Phase.InGame && !s.Travelling && Arrived(s, place, planet), travelTimeout,
-            $"arrival at {place}");
+        await Arrive(instance, place, planet, travelTimeout);
+    }
+
+    // The travel a scenario tests: flown like a player, so the game enters each star and planet on the way.
+    [Given($"^(host|client [A-Z]) has flown to ({Places})$")]
+    [When($"^(host|client [A-Z]) flies to ({Places})$")]
+    public async Task WhenPeerFliesTo(string peer, Place place)
+    {
+        var instance = game.Peer(peer);
+        var planet = await instance.Send(new FlyTo { Place = place });
+        await Arrive(instance, place, planet, flightTimeout);
+    }
+
+    private static async Task Arrive(Instance instance, Place place, int planet, TimeSpan timeout)
+    {
+        try
+        {
+            await instance.WaitFor(s => s.Phase == Phase.InGame && !s.Travelling && s.Flight == null && Arrived(s, place, planet),
+                timeout, $"arrival at {place}");
+        }
+        catch (TimeoutException e)
+        {
+            var s = await instance.Send(new GetStatus());
+            throw new TimeoutException($"{e.Message}; flight {s.Flight ?? "none"}, {s.Movement}, star {s.LocalStarId}, planet {s.LocalPlanetId}", e);
+        }
         await instance.Settle();
     }
 

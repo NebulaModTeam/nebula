@@ -36,6 +36,7 @@ public interface ICommandHandler
     ActionResult Handle(SetStarmap command);
     ActionResult Handle(AddPlanetRoute command);
     int Handle(TravelTo command);
+    int Handle(FlyTo command);
     int Handle(LoadWarpers command);
     Done Handle(UnlockFunctions command);
     ActionResult Handle(SendChat command);

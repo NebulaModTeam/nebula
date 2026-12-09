@@ -9,7 +9,8 @@ using UnityEngine;
 
 namespace NebulaScenarios.Agent;
 
-// Where the scenarios' places are, and the ways to get there: the game's fast travel (setup) and the warp key (action).
+// Where the scenarios' places are, and the ways to get there: the game's fast travel (setup), the warp key and the
+// Pilot (actions).
 public static class Travel
 {
     // The nearest star's range ends at 3.24 million m; leave some margin.
@@ -97,14 +98,14 @@ public static class Travel
         return GameMain.galaxy.stars.Where(other => other != star).OrderBy(other => (other.uPosition - from).magnitude).First();
     }
 
-    private static VectorLF3 Orbit()
+    public static VectorLF3 Orbit()
     {
         var home = Planet(Place.HomePlanet);
         return home.uPosition + (home.uPosition - home.star.uPosition).normalized * (home.realRadius + OrbitMeters);
     }
 
     // Outward from the cluster's center, beyond the star farthest out.
-    private static VectorLF3 DeepSpace()
+    public static VectorLF3 DeepSpace()
     {
         var stars = GameMain.galaxy.stars;
         var center = new VectorLF3(stars.Average(s => s.uPosition.x), stars.Average(s => s.uPosition.y), stars.Average(s => s.uPosition.z));

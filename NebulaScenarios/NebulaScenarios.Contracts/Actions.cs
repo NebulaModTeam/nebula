@@ -96,6 +96,15 @@ public class ClickChatLink : Command<ActionResult>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Flies to the place with a player's controls, warping between stars; see Pilot in the agent. Returns the planet it flies
+// to, 0 for a point in space, once started; the runner waits for it in GetStatus. Needs the mecha's thrusters.
+public class FlyTo : Command<int>
+{
+    public Place Place { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 // Turns the ship toward the place, as the mouse does.
 public class AimAt : Command<ActionResult>
 {

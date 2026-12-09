@@ -28,6 +28,10 @@ public class Status
     public bool Sandbox { get; set; }
     // Fast travel under way
     public bool Travelling { get; set; }
+    // What the flight of FlyTo does now, null when none is under way
+    public string Flight { get; set; }
+    // Walk, Drift (on water), Fly or Sail
+    public string Movement { get; set; }
     // Astro the navigation indicator points to, 0 for none
     public int Indicator { get; set; }
     // [x, y, z] of the local player on the local planet

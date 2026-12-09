@@ -15,14 +15,15 @@ public static class Movement
         while (true)
         {
             await Task.Delay(500);
-            var now = Position(await instance.Send(new GetStatus()));
+            var status = await instance.Send(new GetStatus());
+            var now = Position(status);
             if (Vector3.Distance(last, now) < 0.01f)
             {
                 return now;
             }
             if (DateTime.UtcNow > until)
             {
-                throw new TimeoutException($"{instance.Name} still moves after {settleTimeout}");
+                throw new TimeoutException($"{instance.Name} still moves after {settleTimeout} ({status.Movement}, {Vector3.Distance(last, now):0.###} m in 0.5 s)");
             }
             last = now;
         }

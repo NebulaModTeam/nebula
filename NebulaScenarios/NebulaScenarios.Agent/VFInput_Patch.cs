@@ -22,4 +22,11 @@ public static class VFInput_Patch
     {
         __result |= Travel.TakeWarpKey();
     }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(VFInput._sailSpeedUp), MethodType.Getter)]
+    public static void _sailSpeedUp_Postfix(ref bool __result)
+    {
+        __result |= Pilot.Boost;
+    }
 }
