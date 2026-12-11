@@ -1,5 +1,7 @@
 ﻿Feature: Session
 
+  # The second example is the host's second new game, so the first game's player saves must be gone.
+  @fix:e30fdda0
   Scenario Outline: SE01 join a new game
     Given a new game with <peers>
     Then all peers agree
@@ -12,7 +14,7 @@
       | host, client A and client B |
 
   # Neither may wait on the other's join forever, and each must see the other.
-  @fix:8807f769
+  @fix:8807f769 @fix:e1a98350
   Scenario: SE03 two clients join at the same time
     Given a new game with host
     When client A and client B join at the same time
@@ -21,7 +23,7 @@
     And no peer logged an error
 
   # The tech is unlocked while client A is away, so its bonuses must come with the rejoin.
-  @fix:987fae54 @fix:c2e85cde
+  @fix:987fae54 @fix:be76bac3
   Scenario: SE08 leave and rejoin
     Given a new game with host, client A and client B
     And client A has 5 Tesla towers
@@ -36,7 +38,6 @@
     And no peer logged an error
 
   # Each client must get its own items and place back, also when they return in the other order.
-  @fix:e30fdda0
   Scenario: SE09 two clients rejoin
     Given a new game with host, client A and client B
     And client A has 5 Tesla towers

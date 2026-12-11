@@ -1,7 +1,7 @@
 ﻿Feature: Logistics
 
   # Client A changes one setting per row in the station's window; the host and every other peer must follow.
-  @fix:b5c2e37a @fix:aa1ea5ff
+  @fix:b5c2e37a @fix:c60039c4
   Scenario Outline: LO03 station settings
     Given a new game with host, client A and client B
     And the Interstellar logistics station is unlocked
@@ -27,6 +27,7 @@
       | charge power        | 150 MW     |
 
   # Routes hold for the whole galaxy, so every peer must know a route a client adds.
+  @fix:8589b11f
   Scenario: LO13 planet route
     Given a new game with host, client A and client B
     When client A adds a route from its planet to another planet for Iron ore
