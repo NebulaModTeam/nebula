@@ -18,6 +18,12 @@ public class Inventories(Game game)
             .ToDictionary(p => p.Name, p => p.Item2);
     }
 
+    // What the peer carried at Record.
+    public Dictionary<int, int> Before(Instance peer)
+    {
+        return before[peer.Name];
+    }
+
     // Items gained (positive) or lost (negative) since Record.
     public async Task<Dictionary<int, int>> Change(Instance peer)
     {

@@ -44,6 +44,32 @@ public class FactorySteps(Game game)
         await instance.Do(new ClickBuild { East = east, North = north }, $"{peer} builds {item}");
     }
 
+    // Both act before either's drones are done.
+    [When("^(host|client [A-Z]) and (host|client [A-Z]) build an? (.+) at once, (\\d+) m (east|north|west|south) and (\\d+) m (east|north|west|south)$")]
+    public async Task WhenPeersBuildAtOnce(string first, string second, string item, int meters1, string direction1, int meters2,
+        string direction2)
+    {
+        await Task.WhenAll(WhenPeerBuilds(first, item, meters1, direction1), WhenPeerBuilds(second, item, meters2, direction2));
+    }
+
+    // Drones that went out are back in the module.
+    [Then("^every mecha has its drones back$")]
+    public async Task ThenEveryMechaHasItsDronesBack()
+    {
+        var until = DateTime.UtcNow + buildTimeout;
+        while (true)
+        {
+            var mechas = await Task.WhenAll(game.Peers.Select(p => p.Send(new GetMecha())));
+            if (mechas.All(m => m.IdleDrones == m.Drones))
+            {
+                return;
+            }
+            Assert.IsLessThan(until, DateTime.UtcNow,
+                $"idle drones of the mechas: {string.Join(", ", mechas.Select(m => $"{m.IdleDrones} of {m.Drones}"))}");
+            await Task.Delay(1000);
+        }
+    }
+
     [Given("^(host|client [A-Z]) has built an? (.+) (\\d+) m (east|north|west|south)$")]
     public async Task GivenPeerHasBuilt(string peer, string item, int meters, string direction)
     {

@@ -41,6 +41,7 @@ public class ScenarioAgent : BaseUnityPlugin
         BepInEx.Logging.Logger.Listeners.Add(Errors);
         Harmony.CreateAndPatchAll(typeof(ScenarioAgent).Assembly, PluginId);
         NebulaModAPI.RegisterPackets(typeof(ScenarioAgent).Assembly);
+        Chat.Record();
 
         // Peers that lose focus must keep simulating.
         Application.runInBackground = true;
