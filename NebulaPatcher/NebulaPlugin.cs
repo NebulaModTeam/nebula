@@ -173,9 +173,9 @@ public class NebulaPlugin : BaseUnityPlugin, IMultiplayerMod
             var timer = new HighStopwatch();
             timer.Begin();
 #if DEBUG
-            if (Directory.Exists("./mmdump"))
+            if (NebulaModel.Config.CommandLineOptions.DumpPatches)
             {
-                foreach (var file in new DirectoryInfo("./mmdump").GetFiles())
+                foreach (var file in Directory.CreateDirectory("./mmdump").GetFiles())
                 {
                     file.Delete();
                 }

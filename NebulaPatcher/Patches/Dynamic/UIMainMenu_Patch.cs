@@ -24,6 +24,9 @@ namespace NebulaPatcher.Patches.Dynamic;
 [HarmonyPatch(typeof(UIMainMenu))]
 internal class UIMainMenu_Patch
 {
+    // First GalacticScale that starts a new multiplayer game through UIGalaxySelect.ApplySetting
+    private static readonly System.Version GalacticScaleNewGameVersion = new(2, 81, 7);
+
     private static RectTransform mainMenuButtonGroup;
     private static RectTransform multiplayerButton;
     private static RectTransform multiplayerSubMenu;
@@ -132,11 +135,11 @@ internal class UIMainMenu_Patch
         OverrideButton(multiplayerSubMenu.Find("button-load").GetComponent<RectTransform>(), "Back".Translate(),
             OnMultiplayerBackButtonClick);
 
-        if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("dsp.galactic-scale.2") && newGameButton != null)
+        if (BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue("dsp.galactic-scale.2", out var galacticScale) &&
+            galacticScale.Metadata.Version < GalacticScaleNewGameVersion && newGameButton != null)
         {
-            // Because GalacticScale can't enter new game in MP, temporarily hide New Game (Host) button 
             newGameButton.gameObject.SetActive(false);
-            Log.Warn("Hide New Game (Host) button due to GalacticScale compatibility");
+            Log.Warn($"Hide New Game (Host) button: GalacticScale {galacticScale.Metadata.Version} can't start a new game in MP");
         }
 
         multiplayerSubMenu.Find("button-options").gameObject.SetActive(false);
