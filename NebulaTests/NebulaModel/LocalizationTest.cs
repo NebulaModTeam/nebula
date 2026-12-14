@@ -65,6 +65,21 @@ public class LocalizationTest
     }
 
     [TestMethod]
+    [DataRow(2052, "zh", "多人游戏")]
+    [DataRow(1036, "fr", "Multijoueur")]
+    [DataRow(1031, "de", "Mehrspieler")]
+    [DataRow(1041, "ja-JA", "マルチプレイ")]
+    [DataRow(1042, "ko-KO", "멀티플레이")]
+    [DataRow(3082, "es", "Multijugador")]
+    [DataRow(1049, "ru", "Сетевая игра")]
+    public void TryTranslate_LoadsEachOfficialDictionaryByIdAndAbbreviation(int lcid, string abbr, string expected)
+    {
+        TestAssert.IsTrue(NebulaLocalization.TryTranslate("Multiplayer", lcid, out var translation));
+        TestAssert.AreEqual(expected, translation);
+        TestAssert.AreEqual(expected, NebulaLocalization.FillMissing("Multiplayer", null, 0, abbr));
+    }
+
+    [TestMethod]
     public void EmbeddedDictionaries_HaveMatchingKeysAndValidFormats()
     {
         const string prefix = "NebulaModel.Localization.";
