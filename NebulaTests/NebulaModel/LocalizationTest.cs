@@ -54,6 +54,17 @@ public class LocalizationTest
     }
 
     [TestMethod]
+    public void FillMissing_UsesChineseForMissingEntriesAndRestoresNullEnglishSlots()
+    {
+        const string key = "Multiplayer";
+        TestAssert.AreEqual("多人游戏", NebulaLocalization.FillMissing(key, key, 2052));
+        TestAssert.AreEqual("多人游戏", NebulaLocalization.FillMissing(key, null, 2052));
+        TestAssert.AreEqual("多人游戏", NebulaLocalization.FillMissing(key, "", 0, "zh"));
+        TestAssert.AreEqual(key, NebulaLocalization.FillMissing(key, null, 1033));
+        TestAssert.AreEqual("共享沙土", NebulaLocalization.FillMissing("Sync Soil", "Sync Soil", 2052));
+    }
+
+    [TestMethod]
     public void EmbeddedDictionaries_HaveMatchingKeysAndValidFormats()
     {
         const string prefix = "NebulaModel.Localization.";
