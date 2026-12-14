@@ -30,6 +30,9 @@ public class NebulaConnection : INebulaConnection
 
     public int Id { get; }
 
+    // Pending connections include both unverified clients and players already in the lobby.
+    internal bool IsPlayerCounted { get; set; }
+
     public EConnectionStatus ConnectionStatus
     {
         get => connectionStatus;

@@ -99,9 +99,7 @@ public class MultiplayerModsTest
         registry.Register("runtime", new Adapter { Setting = 42 }, null);
         var host = new MultiplayerMods([("plugin", new Adapter { Setting = 7 }, null),
             ("legacy", null, new System.Version(1, 2))], registry.Snapshot());
-        using var writer = new BinaryUtils.Writer();
-        var count = host.ExportSettings(writer.BinaryWriter);
-        var data = writer.CloseAndGetBytes();
+        var data = host.ExportSettings(out var count);
         TestAssert.AreEqual(2, count);
         using var wire = new BinaryUtils.Reader(data);
         TestAssert.AreEqual("plugin", wire.BinaryReader.ReadString());
@@ -113,8 +111,9 @@ public class MultiplayerModsTest
         var runtime = new Adapter();
         var client = new MultiplayerMods([("runtime", runtime, null), ("plugin", plugin, null)],
             new Dictionary<string, IMultiplayerMod>());
-        using var reader = new BinaryUtils.Reader(data);
-        client.ImportSettings(reader.BinaryReader, count);
+        TestAssert.IsTrue(client.TryImportModSettings(data, count, out var failedGuid, out var error));
+        TestAssert.IsNull(failedGuid);
+        TestAssert.IsNull(error);
         TestAssert.AreEqual(7, plugin.Setting);
         TestAssert.AreEqual(42, runtime.Setting);
     }
