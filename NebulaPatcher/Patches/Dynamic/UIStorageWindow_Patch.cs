@@ -32,7 +32,7 @@ internal class UIStorageWindow_Patch
         Multiplayer.Session.Storage.ActiveWindowTitle = titleText;
         Multiplayer.Session.Storage.ActiveBansSlider = __instance.bansSlider;
         Multiplayer.Session.Storage.ActiveBansValueText = __instance.bansValueText;
-        titleText.text = "Loading...";
+        titleText.text = "Loading...".Translate();
         storageUI._Free();
         storageUI._Open();
         storageUI.OnStorageDataChanged();

@@ -44,7 +44,8 @@ public class UpgradeEntityRequestProcessor : PacketProcessor<UpgradeEntityReques
                 }
                 else
                 {
-                    Log.WarnInform(log);
+                    Log.WarnInform(string.Format("UpgradeEntityRequest rejected on planet {0} for object {1}: {2} != {3}".Translate(),
+                        packet.PlanetId, packet.ObjId, localProtoId, packet.OriginProtoId));
                 }
                 return;
             }

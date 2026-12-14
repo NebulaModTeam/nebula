@@ -364,7 +364,7 @@ public class Client : IClient
                 InGamePopup.ShowWarning(
                     "Connection Lost".Translate(),
                     "You have been disconnected from the server.".Translate() + "\n" + e.Reason,
-                    "Quit",
+                    "Quit".Translate(),
                     Multiplayer.LeaveGame);
                 if (!Multiplayer.Session.IsInLobby)
                 {

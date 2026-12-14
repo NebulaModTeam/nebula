@@ -99,7 +99,7 @@ public class IMGUIChatView : MonoBehaviour, IChatView
             GetInstanceID(),
             windowRect,
             DrawChatWindow,
-            "Chat Window",
+            "Chat Window".Translate(),
             windowStyle ?? GUI.skin.window);
 
         // Draw resize handle
@@ -198,7 +198,7 @@ public class IMGUIChatView : MonoBehaviour, IChatView
         }
         hasInputFocus = GUI.GetNameOfFocusedControl() == "ChatInput";
 
-        if (GUILayout.Button("Send", GUILayout.ExpandWidth(false)))
+        if (GUILayout.Button("Send".Translate(), GUILayout.ExpandWidth(false)))
         {
             SubmitMessage();
         }
