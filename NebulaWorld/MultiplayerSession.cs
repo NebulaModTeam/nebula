@@ -25,6 +25,8 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
 {
     private bool canPause = true;
 
+    internal MultiplayerMods Mods { get; } = MultiplayerMods.Capture();
+
     // Some Patch Flags
     public DateTime StartTime;
 

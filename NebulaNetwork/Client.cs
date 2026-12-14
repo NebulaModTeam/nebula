@@ -264,7 +264,8 @@ public class Client : IClient
 
         SendPacket(new LobbyRequest(
             CryptoUtils.GetPublicKey(CryptoUtils.GetOrCreateUserCert()),
-            !string.IsNullOrWhiteSpace(Config.Options.Nickname) ? Config.Options.Nickname : GameMain.data.account.userName));
+            !string.IsNullOrWhiteSpace(Config.Options.Nickname) ? Config.Options.Nickname : GameMain.data.account.userName,
+            Multiplayer.Session.Mods));
     }
 
     private void ClientSocket_OnClose(object sender, CloseEventArgs e)

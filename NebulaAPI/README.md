@@ -4,6 +4,19 @@ API for [Nebula multiplayer mod](https://dsp.thunderstore.io/package/nebula/Nebu
 developers to support Nebula. You can find setting up guide, examples and
 documentation [here](https://github.com/NebulaModTeam/nebula/wiki/Nebula-mod-API)
 
+## Register a multiplayer adapter
+
+If your plugin loads multiplayer support on demand, call `NebulaModAPI.RegisterMultiplayerMod(guid, adapter)`
+before hosting or joining. The adapter can be any `IMultiplayerMod` instance. Implement `IMultiplayerModWithSettings`
+to exchange settings. Both peers must use the same GUID and compatible settings formats.
+
+A plugin that implements `IMultiplayerMod` takes precedence. Otherwise a registered adapter takes precedence over
+the plugin version inferred from a Nebula API dependency. Registering the same instance again succeeds. A different
+instance using the same GUID returns `false`.
+
+Register packet handlers separately with `RegisterPackets` during initialization. Keep the adapter alive for the
+session and call `UnregisterMultiplayerMod(guid, adapter)` when unloading it. Registration changes apply to the next session.
+
 # FAQ
 
 ## Where can I get help using the API?
