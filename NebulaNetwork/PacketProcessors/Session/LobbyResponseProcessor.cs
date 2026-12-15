@@ -1,8 +1,6 @@
 ﻿#region
 
 using System;
-using BepInEx.Bootstrap;
-using NebulaAPI.Interfaces;
 using NebulaAPI.Packets;
 using NebulaModel.Networking;
 using NebulaModel.Packets;
@@ -19,18 +17,11 @@ internal class LobbyResponseProcessor : PacketProcessor<LobbyResponse>
 {
     protected override void ProcessPacket(LobbyResponse packet, NebulaConnection conn)
     {
-        using (var p = new BinaryUtils.Reader(packet.ModsSettings))
+        if (Client is not NebulaNetwork.Client client || !client.TryImportModSettings(packet.ModsSettings, packet.ModsSettingsCount))
         {
-            for (var i = 0; i < packet.ModsSettingsCount; i++)
-            {
-                var guid = p.BinaryReader.ReadString();
-                var info = Chainloader.PluginInfos[guid];
-                if (info.Instance is IMultiplayerModWithSettings mod)
-                {
-                    mod.Import(p.BinaryReader);
-                }
-            }
+            return;
         }
+
         ((LocalPlayer)Multiplayer.Session.LocalPlayer).IsHost = false;
         Multiplayer.Session.NumPlayers = packet.NumPlayers;
         Multiplayer.Session.IsInLobby = true;

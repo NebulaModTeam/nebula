@@ -49,6 +49,7 @@ public class Client : IClient
     private float mechaSynchonizationTimer;
     private NebulaConnection serverConnection;
     private bool websocketAuthenticationFailure;
+    private bool settingsImportFailed;
 
     public Client(string url, int port, string protocol, string password = "")
         : this(new IPEndPoint(Dns.GetHostEntry(url).AddressList[0], port), protocol, password)
@@ -245,6 +246,41 @@ public class Client : IClient
         fragmentUpdateTimer = 0f;
     }
 
+    internal bool TryImportModSettings(byte[] data, int count)
+    {
+        var session = Multiplayer.Session;
+        if (session.Mods.TryImportModSettings(data, count, out var guid, out var error))
+        {
+            return true;
+        }
+
+        settingsImportFailed = true;
+        PacketProcessor.EnablePacketProcessing = false;
+        Log.Warn($"Failed to import mod settings for '{guid}': {error}");
+        // Update still uses the session after processing the queue. Dispose it on the next dispatch.
+        UnityDispatchQueue.RunOnMainThread(() =>
+        {
+            if (!ReferenceEquals(Multiplayer.Session, session))
+            {
+                return;
+            }
+            InGamePopup.FadeOut();
+            Multiplayer.LeaveGame();
+            var message = string.IsNullOrEmpty(guid)
+                ? "The host sent invalid mod settings.".Translate()
+                : string.Format("Could not import settings for mod {0}.".Translate(), PlainText(guid));
+            if (!string.IsNullOrWhiteSpace(error.Message))
+            {
+                message += "\n" + PlainText(ModHandshake.Truncate(error.Message));
+            }
+            InGamePopup.ShowWarning("Mod Settings Error".Translate(),
+                message + "\n" + "Check your installed mods and configuration. See the log for details.".Translate(), "OK".Translate());
+        });
+        return false;
+    }
+
+    private static string PlainText(string value) => value.Replace('<', '＜').Replace('>', '＞');
+
     private void ClientSocket_OnMessage(object sender, MessageEventArgs e)
     {
         if (!Multiplayer.IsLeavingGame)
@@ -264,7 +300,8 @@ public class Client : IClient
 
         SendPacket(new LobbyRequest(
             CryptoUtils.GetPublicKey(CryptoUtils.GetOrCreateUserCert()),
-            !string.IsNullOrWhiteSpace(Config.Options.Nickname) ? Config.Options.Nickname : GameMain.data.account.userName));
+            !string.IsNullOrWhiteSpace(Config.Options.Nickname) ? Config.Options.Nickname : GameMain.data.account.userName,
+            Multiplayer.Session.Mods));
     }
 
     private void ClientSocket_OnClose(object sender, CloseEventArgs e)
@@ -284,7 +321,7 @@ public class Client : IClient
         UnityDispatchQueue.RunOnMainThread(() =>
         {
             // If the client is Quitting by himself, we don't have to inform him of his disconnection.
-            if (e.Code == (ushort)DisconnectionReason.ClientRequestedDisconnect)
+            if (settingsImportFailed || e.Code == (ushort)DisconnectionReason.ClientRequestedDisconnect)
             {
                 return;
             }
@@ -311,15 +348,21 @@ public class Client : IClient
                         "OK".Translate(),
                         Multiplayer.LeaveGame);
                     return;
+                case (ushort)DisconnectionReason.InvalidData when e.Reason == ModHandshake.SettingsFailure:
+                    InGamePopup.ShowWarning("Mod Settings Error".Translate(), ModHandshake.SettingsFailure.Translate(),
+                        "OK".Translate(), Multiplayer.LeaveGame);
+                    return;
                 case (ushort)DisconnectionReason.ModVersionMismatch:
                     {
-                        var versions = e.Reason.Split(';');
-                        InGamePopup.ShowWarning(
-                            "Mod Version Mismatch".Translate(),
-                            string.Format("Your mod {0} version is not the same as the Host version.\nYou:{1} - Remote:{2}".Translate(),
-                                versions[0], versions[1], versions[2]),
-                            "OK".Translate(),
-                            Multiplayer.LeaveGame);
+                        var message = ModHandshake.TryParseVersionMismatch(e.Reason, out var versions)
+                            ? string.Format("Your mod {0} version is not the same as the Host version.\nYou:{1} - Remote:{2}".Translate(),
+                                PlainText(versions[0]), PlainText(versions[1]), PlainText(versions[2]))
+                            : "The host rejected your mod versions. Check your installed mods.".Translate();
+                        if (versions.Length == 4 && !string.IsNullOrWhiteSpace(versions[3]))
+                        {
+                            message += "\n" + PlainText(versions[3]);
+                        }
+                        InGamePopup.ShowWarning("Mod Version Mismatch".Translate(), message, "OK".Translate(), Multiplayer.LeaveGame);
                         return;
                     }
                 case (ushort)DisconnectionReason.GameVersionMismatch:
