@@ -48,4 +48,19 @@ public static class Setup
         }
         UIRoot.instance.uiGame.globemap.LocalPlanetTeleport(Surface.Offset(east, north).normalized * player.position.magnitude);
     }
+
+    public static int LoadWarpers(int count)
+    {
+        var warpers = GameMain.mainPlayer.mecha.warpStorage;
+        return warpers.AddItem(Travel.WarperItemId, count, 0, out _);
+    }
+
+    public static void UnlockFunctions(int[] functions)
+    {
+        var techs = LDB.techs.dataArray.Where(t => t.Published && t.UnlockFunctions.Any(functions.Contains)).ToList();
+        foreach (var tech in techs)
+        {
+            GameMain.history.UnlockTechUnlimitedWithAllPre(tech.ID);
+        }
+    }
 }

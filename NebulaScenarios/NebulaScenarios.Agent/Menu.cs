@@ -13,7 +13,7 @@ namespace NebulaScenarios.Agent;
 // Drives the game's and Nebula's menus by invoking their buttons, as a click would.
 public static class Menu
 {
-    public static void HostNewGame(int seed, int starCount)
+    public static void HostNewGame(int seed, int starCount, bool sandbox)
     {
         Click("Main Menu/button-group/button-multiplayer");
         Click("Main Menu/multiplayer-menu/button-multiplayer");
@@ -21,6 +21,7 @@ public static class Menu
         galaxySelect.seedInput.text = seed.ToString();
         galaxySelect.OnSeedInputSubmit(galaxySelect.seedInput.text);
         galaxySelect.starCountSlider.value = starCount;
+        galaxySelect.sandboxToggle.toggle.isOn = sandbox;
     }
 
     public static void JoinGame(string address)

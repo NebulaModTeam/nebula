@@ -47,6 +47,10 @@ public static class GameState
         {
             Count(counts, grid.itemId, grid.count);
         }
+        foreach (var grid in player.mecha.warpStorage.grids)
+        {
+            Count(counts, grid.itemId, grid.count);
+        }
         Count(counts, player.inhandItemId, player.inhandItemCount);
         return counts;
     }
@@ -82,6 +86,7 @@ public static class GameState
         area["stars"] = desc.starCount.ToString();
         area["resources"] = desc.resourceMultiplier.ToString("F1", CultureInfo.InvariantCulture);
         area["combat"] = desc.isCombatMode.ToString();
+        area["sandbox"] = $"{desc.isSandboxMode} {GameMain.sandboxToolsEnabled}";
     }
 
     private static void AddPlayers(Snapshot snapshot)
@@ -135,6 +140,7 @@ public static class GameState
     private static void AddFactory(Snapshot snapshot, PlanetFactory factory)
     {
         var area = Area(snapshot, $"planet {factory.planetId}");
+        area["terrain"] = factory.planet.data.modData == null ? "none" : Digest.Of(factory.planet.data.modData);
         for (var i = 1; i < factory.entityCursor; i++)
         {
             ref var entity = ref factory.entityPool[i];

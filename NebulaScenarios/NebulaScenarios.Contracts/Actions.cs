@@ -70,3 +70,79 @@ public class ClickBuild : Command<ActionResult>
 
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
+
+// Types the text into the chat box and submits it, as Enter does.
+public class SendChat : Command<ActionResult>
+{
+    public string Text { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Sends a chat message with a navigate link to the place's planet or star, or to a point on its planet.
+public class SendChatLink : Command<ActionResult>
+{
+    public Place Place { get; set; }
+    public bool Position { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Clicks (or right-clicks) the first link of the latest chat message that has one, as the chat window does on a click.
+public class ClickChatLink : Command<ActionResult>
+{
+    public bool Right { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Flies to the place with a player's controls, warping between stars; see Pilot in the agent. Returns the planet it flies
+// to, 0 for a point in space, once started; the runner waits for it in GetStatus. Needs the mecha's thrusters.
+public class FlyTo : Command<int>
+{
+    public Place Place { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Turns the ship toward the place, as the mouse does.
+public class AimAt : Command<ActionResult>
+{
+    public Place Place { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// One press of the warp key: starts the warp, or ends it while warping.
+public class PressWarp : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// The death panel's reassemble button: back to life where the player died.
+public class Respawn : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// The sandbox build menu's reform all (or its revert) on the local planet.
+public class ReformPlanet : Command<ActionResult>
+{
+    public bool Revert { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// The sandbox tech tree's unlock of one tech, without its prerequisites.
+public class UnlockInTechTree : Command<ActionResult>
+{
+    public int TechId { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Opens the mecha editor, gives the mecha a color of its own, applies it and closes the editor.
+public class ApplyMechaAppearance : Command<ActionResult>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}

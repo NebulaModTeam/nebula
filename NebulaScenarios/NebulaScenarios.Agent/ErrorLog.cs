@@ -19,10 +19,20 @@ public class ErrorLog : ILogListener
         {
             return;
         }
+        if (Known(eventArgs.Data?.ToString()))
+        {
+            return;
+        }
         lock (errors)
         {
             errors.Add($"[{eventArgs.Level}:{eventArgs.Source.SourceName}] {eventArgs.Data}");
         }
+    }
+
+    // Noise of the game itself: after a travel its overlays project points outside the small window's camera.
+    private static bool Known(string message)
+    {
+        return message != null && message.StartsWith("Screen position out of view frustum");
     }
 
     public List<string> Take()

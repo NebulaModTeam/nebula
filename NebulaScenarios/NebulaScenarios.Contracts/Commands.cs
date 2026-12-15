@@ -17,6 +17,7 @@ public class HostNewGame : Command<Done>
     public int Seed { get; set; }
     public int StarCount { get; set; }
     public ushort Port { get; set; }
+    public bool Sandbox { get; set; }
 
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
@@ -66,7 +67,7 @@ public class TakeErrors : Command<List<string>>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
-// Item counts the local player carries: inventory, delivery package and hand.
+// Item counts the local player carries: inventory, delivery package, warper slot and hand.
 public class GetInventory : Command<Dictionary<int, int>>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
