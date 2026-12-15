@@ -110,10 +110,15 @@ public class CombatManager : IDisposable
                 var snapshot = pair.Value.Movement.GetLastPosition();
                 var planetData = GameMain.galaxy.PlanetById(snapshot.LocalPlanetId);
                 var player = pair.Value.PlayerInstance;
+                // The model is placed in the local frame, which is the remote player's planet only if both are on it.
+                // There player.position is more precise; otherwise use the received position on its own planet.
+                var position = planetData != null && snapshot.LocalPlanetId == localPlanetId
+                    ? player.position
+                    : snapshot.LocalPlanetPosition.ToVector3();
                 if (planetData != null) // On planet
                 {
-                    player.uPosition = planetData.uPosition + (VectorLF3)(planetData.runtimeRotation * player.position);
-                    player.uRotation = planetData.runtimeRotation * Maths.SphericalRotation(player.position, 0f);
+                    player.uPosition = planetData.uPosition + (VectorLF3)(planetData.runtimeRotation * position);
+                    player.uRotation = planetData.runtimeRotation * Maths.SphericalRotation(position, 0f);
                 }
                 else // In space
                 {
@@ -123,9 +128,7 @@ public class CombatManager : IDisposable
                 ptr.id = pair.Key;
                 ptr.planetId = snapshot.LocalPlanetId;
                 ptr.starId = pair.Value.Movement.LocalStarId;
-                // If the remote player is on the same planet, player.position is more precise
-                // Otherwise it has to use the interpolated received position
-                ptr.position = ptr.id == localPlanetId ? player.position : snapshot.LocalPlanetPosition.ToVector3();
+                ptr.position = position;
                 ptr.uPosition = player.uPosition;
                 ptr.isAlive = player.isAlive;
 
