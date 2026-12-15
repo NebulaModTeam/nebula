@@ -2,10 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Bootstrap;
-using NebulaAPI;
 using NebulaAPI.GameState;
-using NebulaAPI.Interfaces;
 using NebulaAPI.Networking;
 using NebulaAPI.Packets;
 using NebulaModel;
@@ -138,18 +135,8 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
 
     private static byte[] GetModSetting(out int settingsCount)
     {
-        settingsCount = 0;
         using var p = new BinaryUtils.Writer();
-        foreach (var pluginInfo in Chainloader.PluginInfos)
-        {
-            if (pluginInfo.Value.Instance is not IMultiplayerModWithSettings mod)
-            {
-                continue;
-            }
-            p.BinaryWriter.Write(pluginInfo.Key);
-            mod.Export(p.BinaryWriter);
-            settingsCount++;
-        }
+        settingsCount = Multiplayer.Session.Mods.ExportSettings(p.BinaryWriter);
         return p.CloseAndGetBytes();
     }
 
@@ -169,7 +156,7 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
                 var guid = reader.BinaryReader.ReadString();
                 var version = reader.BinaryReader.ReadString();
 
-                if (!Chainloader.PluginInfos.ContainsKey(guid))
+                if (!Multiplayer.Session.Mods.IsInstalled(guid))
                 {
                     reason = DisconnectionReason.ModIsMissingOnServer;
                     reasonString = guid;
@@ -180,49 +167,20 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
             }
         }
 
-        foreach (var pluginInfo in Chainloader.PluginInfos)
+        foreach (var pair in Multiplayer.Session.Mods.Entries)
         {
-            if (pluginInfo.Value.Instance is IMultiplayerMod mod)
+            if (!clientMods.TryGetValue(pair.Key, out var value))
             {
-                if (!clientMods.TryGetValue(pluginInfo.Key, out var value))
-                {
-                    reason = DisconnectionReason.ModIsMissing;
-                    reasonString = pluginInfo.Key;
-                    return false;
-                }
-
-                if (mod.CheckVersion(mod.Version, value))
-                {
-                    continue;
-                }
-
-                reason = DisconnectionReason.ModVersionMismatch;
-                reasonString = $"{pluginInfo.Key};{value};{mod.Version}";
+                reason = DisconnectionReason.ModIsMissing;
+                reasonString = pair.Key;
                 return false;
             }
 
-            foreach (var dependency in pluginInfo.Value.Dependencies)
+            var hostVersion = pair.Value.Version;
+            if (!pair.Value.CheckVersion(hostVersion, value))
             {
-                if (dependency.DependencyGUID != NebulaModAPI.API_GUID)
-                {
-                    continue;
-                }
-
-                var hostVersion = pluginInfo.Value.Metadata.Version.ToString();
-                if (!clientMods.TryGetValue(pluginInfo.Key, out var value))
-                {
-                    reason = DisconnectionReason.ModIsMissing;
-                    reasonString = pluginInfo.Key;
-                    return false;
-                }
-
-                if (value == hostVersion)
-                {
-                    continue;
-                }
-
                 reason = DisconnectionReason.ModVersionMismatch;
-                reasonString = $"{pluginInfo.Key};{value};{hostVersion}";
+                reasonString = $"{pair.Key};{value};{hostVersion}";
                 return false;
             }
         }

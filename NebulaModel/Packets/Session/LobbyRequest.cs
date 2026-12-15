@@ -1,8 +1,5 @@
 ﻿#region
 
-using BepInEx.Bootstrap;
-using NebulaAPI;
-using NebulaAPI.Interfaces;
 using NebulaModel.Networking;
 
 #endregion
@@ -13,38 +10,17 @@ public class LobbyRequest
 {
     public LobbyRequest() { }
 
-    public LobbyRequest(byte[] clientCert, string username)
+    public LobbyRequest(byte[] clientCert, string username) : this(clientCert, username, MultiplayerMods.Capture()) { }
+
+    internal LobbyRequest(byte[] clientCert, string username, MultiplayerMods mods)
     {
         Username = username;
 
         using (var writer = new BinaryUtils.Writer())
         {
-            var count = 0;
-            foreach (var pluginInfo in Chainloader.PluginInfos)
-            {
-                if (pluginInfo.Value.Instance is IMultiplayerMod mod)
-                {
-                    writer.BinaryWriter.Write(pluginInfo.Key);
-                    writer.BinaryWriter.Write(mod.Version);
-                    count++;
-                }
-                else
-                {
-                    foreach (var dependency in pluginInfo.Value.Dependencies)
-                    {
-                        if (dependency.DependencyGUID != NebulaModAPI.API_GUID)
-                        {
-                            continue;
-                        }
-                        writer.BinaryWriter.Write(pluginInfo.Key);
-                        writer.BinaryWriter.Write(pluginInfo.Value.Metadata.Version.ToString());
-                        count++;
-                    }
-                }
-            }
-
+            mods.WriteVersions(writer.BinaryWriter);
             ModsVersion = writer.CloseAndGetBytes();
-            ModsCount = count;
+            ModsCount = mods.Entries.Count;
         }
 
         GameVersionSig = GameConfig.gameVersion.sig;
