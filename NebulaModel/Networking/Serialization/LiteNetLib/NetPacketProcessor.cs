@@ -77,8 +77,14 @@ namespace NebulaModel.Networking.Serialization
             writer.Put(hash);
             if (!_callbacks.ContainsKey(hash))
             {
-                Log.WarnInform($"WriteHash for unregistered type: " + typeof(T).ToString());
+                WarnUnregisteredType(typeof(T));
             }
+        }
+
+        // Keep game localization out of the normal serialization path.
+        private static void WarnUnregisteredType(Type type)
+        {
+            Log.WarnInform("WriteHash for unregistered type: ".Translate() + type);
         }
 
         /// <summary>

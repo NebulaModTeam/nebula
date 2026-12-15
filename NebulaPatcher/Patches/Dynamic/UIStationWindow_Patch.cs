@@ -433,7 +433,7 @@ internal class UIStationWindow_Patch
         lastUpdateGametick = GameMain.gameTick;
 
         // Stage 0 : Hide UI elements until sync data arrive
-        __instance.titleText.text = "Loading...";
+        __instance.titleText.text = "Loading...".Translate();
         foreach (var t in __instance.storageUIs)
         {
             t._Close();

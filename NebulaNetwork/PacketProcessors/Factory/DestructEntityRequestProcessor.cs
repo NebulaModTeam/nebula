@@ -49,7 +49,8 @@ public class DestructEntityRequestProcessor : PacketProcessor<DestructEntityRequ
                     }
                     else
                     {
-                        Log.WarnInform(log);
+                        Log.WarnInform(string.Format("DestructEntityRequest rejected on planet {0} for object {1}: {2} != {3}".Translate(),
+                            packet.PlanetId, packet.ObjId, localProtoId, packet.ProtoId));
                     }
                 }
                 return;

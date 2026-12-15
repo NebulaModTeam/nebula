@@ -161,13 +161,14 @@ public class ChatService
             catch (ChatCommandUsageException e)
             {
                 var usages = handler.GetUsage().Select(usage => $"{ChatCommandRegistry.CommandPrefix}{commandName} {usage}");
-                AddMessage($"Invalid usage: {e.Message}! Usage: {string.Join("\n", usages)}", ChatMessageType.CommandUsageMessage);
+                AddMessage(string.Format("Invalid usage: {0}! Usage: {1}".Translate(), e.Message, string.Join("\n", usages)),
+                    ChatMessageType.CommandUsageMessage);
             }
         }
         else
         {
             AddMessage(
-                $"Unknown command {commandName}. Use /help to get list of commands",
+                string.Format("Unknown command {0}. Use /help to get list of commands".Translate(), commandName),
                 ChatMessageType.CommandUsageMessage);
         }
     }
