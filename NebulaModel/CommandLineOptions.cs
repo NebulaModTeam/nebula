@@ -19,6 +19,8 @@ public class CommandLineOptions
     public bool ShouldCreateNewGame => NewGameDesc != null;
     public bool LoadArgumentExists { get; set; }
     public bool NewGameArgumentExists { get; set; }
+    // Debug builds dump patched methods to ./mmdump
+    public bool DumpPatches { get; set; }
 
 
     public void ParseArgs(string[] args)
@@ -58,6 +60,10 @@ public class CommandLineOptions
 
                 case "-ups":
                     ParseUpsArgument(args, i);
+                    break;
+
+                case "-mmdump":
+                    DumpPatches = true;
                     break;
             }
         }
