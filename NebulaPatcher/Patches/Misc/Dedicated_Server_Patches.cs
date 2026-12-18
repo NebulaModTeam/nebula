@@ -86,6 +86,8 @@ internal class Dedicated_Server_Patches
     [HarmonyPatch(typeof(UIMechaSaveGroup), nameof(UIMechaSaveGroup._OnCreate))]
     [HarmonyPatch(typeof(UIMilkyWay), nameof(UIMilkyWay.CheckOrCreateRTex))]
     [HarmonyPatch(typeof(UIMinimap3DControl), nameof(UIMinimap3DControl._OnCreate))]
+    // _OnDestroy unconditionally releases the render texture skipped by _OnCreate.
+    [HarmonyPatch(typeof(UIMinimap3DControl), nameof(UIMinimap3DControl._OnDestroy))]
     [HarmonyPatch(typeof(UISplitterWindow), nameof(UISplitterWindow._OnCreate))]
     [HarmonyPatch(typeof(UIStarmap), nameof(UIMilkyWay.CheckOrCreateRTex))]
     [HarmonyPatch(typeof(TranslucentImageSource), nameof(TranslucentImageSource.CreateNewBlurredScreen))]
