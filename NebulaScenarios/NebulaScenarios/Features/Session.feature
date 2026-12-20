@@ -54,3 +54,17 @@
     And every peer shows one chat window and one minimap name per other player
     And no inventory changed
     And no peer logged an error
+
+  # A save of a built game, hosted again, must come to a joining client as it was saved.
+  Scenario: SE10 a client joins a hosted save
+    Given a new game with host
+    And the Assembling machine Mk.I is unlocked
+    And host has 1 Assembling machine Mk.I
+    And host has built an Assembling machine Mk.I 10 m east
+    And the host saves the game as "SE10"
+    And the host hosts the saved game "SE10"
+    When client A joins
+    And every peer takes a screenshot named "SE10"
+    Then all peers agree
+    And there is 1 Assembling machine Mk.I
+    And no peer logged an error

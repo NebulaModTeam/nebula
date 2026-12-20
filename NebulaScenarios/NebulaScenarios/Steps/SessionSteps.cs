@@ -19,17 +19,40 @@ public class SessionSteps(Cluster cluster, Game game)
     [Given("^a new game with (.+)$")]
     public async Task GivenANewGameWith(string[] peers)
     {
-        await NewGame(peers, false);
+        await NewGame(peers, false, StarCount);
+    }
+
+    // The star count and every setting the menu opens with, e.g. a mod's own; only the seed is fixed.
+    [Given("^a new default game with (.+)$")]
+    public async Task GivenANewDefaultGameWith(string[] peers)
+    {
+        await NewGame(peers, false, null);
     }
 
     // With the sandbox tools on, as the lobby's sandbox toggle does.
     [Given("^a new sandbox game with (.+)$")]
     public async Task GivenANewSandboxGameWith(string[] peers)
     {
-        await NewGame(peers, true);
+        await NewGame(peers, true, StarCount);
     }
 
-    private async Task NewGame(string[] peers, bool sandbox)
+    private async Task NewGame(string[] peers, bool sandbox, int? starCount)
+    {
+        var instances = await Prepare(peers);
+        var host = instances[0];
+        await host.Send(new HostNewGame { Seed = Seed, StarCount = starCount, Port = cluster.Config.HostPort, Sandbox = sandbox });
+        await host.WaitFor(s => s is { Phase: Phase.Lobby, Role: Role.Host }, loadTimeout, "host lobby");
+        await host.Send(new StartGame());
+        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
+        foreach (var client in instances.Skip(1))
+        {
+            await Join(host, client, false);
+        }
+    }
+
+    // Every instance in the main menu with its errors and chat of earlier scenarios taken; the peers are this scenario's.
+    // Public: the steps of other test projects start their games with it.
+    public async Task<Instance[]> Prepare(string[] peers)
     {
         // Starts those not running yet
         await Task.WhenAll(peers.Select(cluster.Get));
@@ -51,15 +74,32 @@ public class SessionSteps(Cluster cluster, Game game)
             await instance.Send(new TakeChat());
         }
 
-        var host = instances[0];
-        await host.Send(new HostNewGame { Seed = Seed, StarCount = StarCount, Port = cluster.Config.HostPort, Sandbox = sandbox });
-        await host.WaitFor(s => s is { Phase: Phase.Lobby, Role: Role.Host }, loadTimeout, "host lobby");
-        await host.Send(new StartGame());
-        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
-        foreach (var client in instances.Skip(1))
-        {
-            await Join(host, client, false);
-        }
+        return instances;
+    }
+
+    // Given, not When: the inventory hook of a When step needs a multiplayer session.
+    [Given("^the host saves the game as \"(.+)\"$")]
+    public async Task GivenHostSaves(string name)
+    {
+        Assert.IsTrue(await game.Host.Send(new SaveGame { Name = name }), "the save succeeded");
+    }
+
+    [Given("^the host hosts the saved game \"(.+)\"$")]
+    public async Task GivenHostHostsSave(string name)
+    {
+        var host = game.Host;
+        await host.Send(new LeaveGame());
+        await host.WaitFor(s => s.Phase == Phase.Menu, loadTimeout, "main menu");
+        await host.Send(new HostSavedGame { Name = name, Port = cluster.Config.HostPort });
+        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted save");
+        await host.Settle();
+    }
+
+    [Given("^the peers wait (\\d+) seconds$")]
+    [When("^the peers wait (\\d+) seconds$")]
+    public async Task WhenPeersWait(int seconds)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
     }
 
     [Given("^(host|client [A-Z]) stands (\\d+) m (east|north|west|south)$")]
