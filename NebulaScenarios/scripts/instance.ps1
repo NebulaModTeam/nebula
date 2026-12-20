@@ -49,6 +49,12 @@ foreach ($plugin in $plugins) {
 $ownAgent = "$Dir\BepInEx\plugins\nebula-ScenarioAgent"
 if (Test-Path $ownAgent) { Remove-Item -Recurse -Force $ownAgent }
 Copy-Item -Recurse $agent $ownAgent
+foreach ($plugin in $TestPlugins -split ';' | Where-Object { $_ }) {
+    if (-not (Test-Path $plugin -PathType Container)) { throw "DSP_TEST_PLUGINS: $plugin is not a folder" }
+    $own = Join-Path "$Dir\BepInEx\plugins" (Split-Path $plugin -Leaf)
+    if (Test-Path $own) { Remove-Item -Recurse -Force $own }
+    Copy-Item -Recurse $plugin $own
+}
 
 # The game quits unless Steam runs logged in. ActiveUser stays set after Steam was killed, so reset it before a start.
 $activeProcess = 'HKCU:\Software\Valve\Steam\ActiveProcess'

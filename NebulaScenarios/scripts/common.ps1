@@ -11,6 +11,8 @@ $TestDir = Get-Setting DSP_TEST_DIR 'C:\DSP-Test'
 # A played install's documents folder, which new instances copy their start data from.
 $Documents = Get-Setting DSP_DOCUMENTS ([Environment]::GetFolderPath('MyDocuments') + '\Dyson Sphere Program')
 $SteamExe = Get-Setting DSP_STEAM_EXE (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe
+# Plugin folders of other mods, separated by ";", that instance.ps1 copies into each instance's BepInEx\plugins on every start.
+$TestPlugins = Get-Setting DSP_TEST_PLUGINS ''
 # Seconds an instance gets to quit before stop.ps1 kills it
 $StopGrace = [int](Get-Setting DSP_STOP_GRACE 30)
 
