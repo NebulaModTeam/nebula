@@ -19,6 +19,11 @@ public interface ICommandHandler
     List<string> Handle(TakeErrors command);
     Dictionary<int, int> Handle(GetInventory command);
     Done Handle(Quit command);
+    bool Handle(SaveGame command);
+    Done Handle(HostSavedGame command);
+    string Handle(TakeScreenshot command);
+    bool Handle(ScreenshotSaved command);
+    string Handle(AskMod command);
     int Handle(GiveItems command);
     Done Handle(UnlockItem command);
     string Handle(UnlockTech command);

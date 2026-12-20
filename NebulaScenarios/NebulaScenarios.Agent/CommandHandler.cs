@@ -88,6 +88,33 @@ public class CommandHandler : ICommandHandler
         return GameState.Inventory();
     }
 
+    public bool Handle(SaveGame command)
+    {
+        return GameSave.SaveCurrentGame(command.Name);
+    }
+
+    public Done Handle(HostSavedGame command)
+    {
+        Config.Options.HostPort = command.Port;
+        Menu.HostSavedGame(command.Name);
+        return new Done();
+    }
+
+    public string Handle(TakeScreenshot command)
+    {
+        return Screenshot.Take(command.Name, command.Scale);
+    }
+
+    public bool Handle(ScreenshotSaved command)
+    {
+        return Screenshot.Saved(command.Path);
+    }
+
+    public string Handle(AskMod command)
+    {
+        return Mods.Ask(command.Type, command.Verb, command.Args);
+    }
+
     public Done Handle(Quit command)
     {
         // After this reply went out.
