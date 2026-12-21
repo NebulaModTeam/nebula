@@ -33,7 +33,8 @@ public class CommandHandler : ICommandHandler
             Connected = players?.Connected.Count ?? 0,
             HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
             Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name,
-            StationWindow = Stations.Shown()
+            StationWindow = Stations.Shown(),
+            Popup = Menu.Popup()
         };
     }
 
@@ -60,6 +61,11 @@ public class CommandHandler : ICommandHandler
     {
         Menu.LeaveGame();
         return new Done();
+    }
+
+    public bool Handle(ClosePopup command)
+    {
+        return UIMessageBox.CloseTopMessage();
     }
 
     public Snapshot Handle(GetSnapshot command)

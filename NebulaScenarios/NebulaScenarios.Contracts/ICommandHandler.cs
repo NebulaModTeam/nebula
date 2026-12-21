@@ -13,6 +13,7 @@ public interface ICommandHandler
     Done Handle(JoinGame command);
     Done Handle(StartGame command);
     Done Handle(LeaveGame command);
+    bool Handle(ClosePopup command);
     Snapshot Handle(GetSnapshot command);
     Done Handle(SendBarrier command);
     int Handle(GetBarrier command);

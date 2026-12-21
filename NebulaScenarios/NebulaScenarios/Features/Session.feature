@@ -55,6 +55,14 @@
     And no inventory changed
     And no peer logged an error
 
+  # The host refuses a connection while it lets another player in; the refused player joins again once it is in.
+  Scenario: SE11 a client joins while the host lets another one in
+    Given a new game with host
+    When client B joins while the host lets client A in
+    Then all peers agree
+    And every peer shows one chat window and one minimap name per other player
+    And no peer logged an error
+
   # A save of a built game, hosted again, must come to a joining client as it was saved.
   Scenario: SE10 a client joins a hosted save
     Given a new game with host

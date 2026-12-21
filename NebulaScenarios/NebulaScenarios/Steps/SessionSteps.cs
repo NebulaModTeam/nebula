@@ -9,6 +9,8 @@ public class SessionSteps(Cluster cluster, Game game)
 {
     private static readonly TimeSpan loadTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan startAgainDelay = TimeSpan.FromSeconds(2);
+    // Nebula's refusal of a connection while the host lets another player in
+    private const string BusyTitle = "Server Busy";
     private const int Seed = 1;
     private const int StarCount = 20;
 
@@ -159,6 +161,27 @@ public class SessionSteps(Cluster cluster, Game game)
             $"{first} and {second} connected");
     }
 
+    // The second connects once the first has left the lobby for the game: the host refuses it until the first is in.
+    [When("^(client [A-Z]) joins while the host lets (client [A-Z]) in$")]
+    public async Task WhenClientJoinsWhileAnother(string second, string first)
+    {
+        var names = new[] { first, second }.Select(Cluster.InstanceName).ToArray();
+        foreach (var name in names)
+        {
+            await ToMainMenu(await cluster.Get(name));
+        }
+        var clients = await Task.WhenAll(names.Select(cluster.Get));
+        var connected = (await game.Host.Send(new GetStatus())).Connected;
+        game.Peers = [.. game.Peers, .. clients];
+        Assert.AreEqual(Phase.Lobby, (await Connect(clients[0])).Phase, $"{first} is new to this game");
+        await clients[0].Send(new StartGame());
+        await clients[0].WaitFor(s => s.Phase is Phase.Loading or Phase.InGame, loadTimeout, "loading the host's game");
+        await Enter(clients[1], false);
+        await clients[0].WaitFor(s => s.Phase == Phase.InGame, loadTimeout, "the host's game");
+        await game.Host.WaitFor(s => s.Joining == 0 && s.Connected == connected + clients.Length, loadTimeout,
+            $"{first} and {second} connected");
+    }
+
     [Then("^(client [A-Z]) is back where it left$")]
     public async Task ThenClientIsBackWhereItLeft(string name)
     {
@@ -187,9 +210,7 @@ public class SessionSteps(Cluster cluster, Game game)
     // Only a player new to this game passes the lobby, to pick a birth planet.
     private async Task Enter(Instance client, bool known)
     {
-        await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
-        var status = await client.WaitFor(s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client }, loadTimeout,
-            "lobby or game");
+        var status = await Connect(client);
         Assert.AreEqual(known ? Phase.InGame : Phase.Lobby, status.Phase,
             $"{client.Name} is {(known ? "known" : "new")} to this game");
         if (!known)
@@ -207,6 +228,30 @@ public class SessionSteps(Cluster cluster, Game game)
                 }
             } while (status.Phase == Phase.Lobby && DateTime.UtcNow < until);
             Assert.AreEqual(Phase.InGame, status.Phase, $"{client.Name}: the host still refuses the start after {loadTimeout}");
+        }
+    }
+
+    // While another player joins, the host refuses the connection: the player confirms and joins again, until it gets in.
+    private async Task<Status> Connect(Instance client)
+    {
+        var until = DateTime.UtcNow + loadTimeout;
+        while (true)
+        {
+            await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
+            // Other boxes while loading, e.g. Nebula's "Loading", are no refusal.
+            var status = await client.WaitFor(
+                s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client } || s is { Phase: Phase.Loading, Popup: BusyTitle },
+                loadTimeout, "lobby, game or a refusal");
+            if (status.Phase != Phase.Loading)
+            {
+                return status;
+            }
+            Assert.IsLessThan(until, DateTime.UtcNow, $"{client.Name}: the host is still busy after {loadTimeout}");
+            Console.WriteLine($"{client.Name}: {BusyTitle}, joining again");
+            // Confirming leads back to Nebula's join menu, which hides the main menu.
+            await client.Send(new ClosePopup());
+            await client.WaitFor(s => s is { Role: Role.None, Popup: null }, loadTimeout, "join menu");
+            await Task.Delay(startAgainDelay);
         }
     }
 

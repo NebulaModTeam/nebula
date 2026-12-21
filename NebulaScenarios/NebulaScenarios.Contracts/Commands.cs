@@ -42,6 +42,12 @@ public class LeaveGame : Command<Done>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
+// Answers the message box on top with its first button, as a player confirms it; false when none is shown.
+public class ClosePopup : Command<bool>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
 public class GetSnapshot : Command<Snapshot>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);

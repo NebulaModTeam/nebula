@@ -58,6 +58,12 @@ public static class Menu
         Click("Galaxy Select/start-button");
     }
 
+    public static string Popup()
+    {
+        var stack = UIMessageBox.messageStack;
+        return stack is { Count: > 0 } ? stack[stack.Count - 1]?.m_TitleText.text : null;
+    }
+
     public static void LeaveGame()
     {
         if (Multiplayer.IsActive && Multiplayer.Session.IsInLobby)
