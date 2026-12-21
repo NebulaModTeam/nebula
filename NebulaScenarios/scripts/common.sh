@@ -10,6 +10,8 @@ DSP_TEST_DIR="${DSP_TEST_DIR:-$drive_c/DSP-Test}"
 # A played install's documents folder, which new instances copy their start data from.
 DSP_DOCUMENTS="${DSP_DOCUMENTS:-$drive_c/users/$USER/Documents/Dyson Sphere Program}"
 DSP_STEAM_EXE="${DSP_STEAM_EXE:-C:\\Program Files (x86)\\Steam\\steam.exe}"
+# Plugin folders of other mods, separated by ":", that instance.sh copies into each instance's BepInEx/plugins on every start.
+DSP_TEST_PLUGINS="${DSP_TEST_PLUGINS:-}"
 # Seconds an instance gets to quit before stop.sh kills it
 DSP_STOP_GRACE="${DSP_STOP_GRACE:-30}"
 

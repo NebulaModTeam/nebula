@@ -44,4 +44,6 @@ public class Status
     public string Tool { get; set; }
     // Station whose window shows its settings; 0 while closed, and on a client until the host's data arrived
     public int StationWindow { get; set; }
+    // Title of the message box on top, null when none is shown
+    public string Popup { get; set; }
 }
