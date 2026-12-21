@@ -53,6 +53,11 @@ public static class Menu
 
     public static void StartGame()
     {
+        // Like a player, not on a closed lobby, e.g. while the game started by the press before loads.
+        if (!UIRoot.instance.galaxySelect.active)
+        {
+            return;
+        }
         // As a player closes the host's "please wait" before starting again
         InGamePopup.FadeOut();
         Click("Galaxy Select/start-button");
