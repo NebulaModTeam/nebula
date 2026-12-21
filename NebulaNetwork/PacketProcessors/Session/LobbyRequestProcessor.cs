@@ -94,29 +94,7 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
         // if user is known and host is ingame dont put him into lobby but let him join the game
         if (!isNewUser && Multiplayer.Session.IsGameLoaded)
         {
-            Multiplayer.Session.Server.Players.TryUpgrade(player, EConnectionStatus.Syncing);
-
-            Multiplayer.Session.World.OnPlayerJoining(player.Data.Username);
-
-            // Make sure that each player that is currently in the game receives that a new player as join so they can create its RemotePlayerCharacter
-            var pdata = new PlayerJoining((PlayerData)player.Data.CreateCopyWithoutMechaData(),
-                Multiplayer.Session.NumPlayers); // Remove inventory from mecha data
-
-            Server.SendPacket(pdata);
-
-            //Add current tech bonuses to the connecting player based on the Host's mecha
-            ((MechaData)player.Data.Mecha).TechBonuses = new PlayerTechBonuses(GameMain.mainPlayer.mecha);
-
-            var gameDesc = GameMain.data.gameDesc;
-            byte[] combatSettingsData;
-            using (var p = new BinaryUtils.Writer())
-            {
-                gameDesc.combatSettings.Export(p.BinaryWriter);
-                combatSettingsData = p.CloseAndGetBytes();
-            }
-            var modsSettings = GetModSetting(out var modSettingCount);
-            player.SendPacket(new HandshakeResponse(in gameDesc, combatSettingsData, false, (PlayerData)player.Data, modsSettings,
-                modSettingCount, Config.Options.SyncSoil, Multiplayer.Session.NumPlayers, DiscordManager.GetPartyId()));
+            JoinRunningGame(player, false);
         }
         else
         {
@@ -134,6 +112,36 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
             // Send overriden Planet and Star names
             player.SendPacket(new NameInputPacket(GameMain.galaxy));
         }
+    }
+
+    // Also for a player who waits in the lobby while the host starts: its lobby values and mod settings are from
+    // before the start, at which a mod may have changed the game (e.g. its seed).
+    internal static void JoinRunningGame(INebulaPlayer player, bool isNewPlayer)
+    {
+        var server = Multiplayer.Session.Server;
+        server.Players.TryUpgrade(player, EConnectionStatus.Syncing);
+
+        Multiplayer.Session.World.OnPlayerJoining(player.Data.Username);
+
+        // Make sure that each player that is currently in the game receives that a new player as join so they can create its RemotePlayerCharacter
+        var pdata = new PlayerJoining((PlayerData)player.Data.CreateCopyWithoutMechaData(),
+            Multiplayer.Session.NumPlayers); // Remove inventory from mecha data
+
+        server.SendPacket(pdata);
+
+        //Add current tech bonuses to the connecting player based on the Host's mecha
+        ((MechaData)player.Data.Mecha).TechBonuses = new PlayerTechBonuses(GameMain.mainPlayer.mecha);
+
+        var gameDesc = GameMain.data.gameDesc;
+        byte[] combatSettingsData;
+        using (var p = new BinaryUtils.Writer())
+        {
+            gameDesc.combatSettings.Export(p.BinaryWriter);
+            combatSettingsData = p.CloseAndGetBytes();
+        }
+        var modsSettings = GetModSetting(out var modSettingCount);
+        player.SendPacket(new HandshakeResponse(in gameDesc, combatSettingsData, isNewPlayer, (PlayerData)player.Data, modsSettings,
+            modSettingCount, Config.Options.SyncSoil, Multiplayer.Session.NumPlayers, DiscordManager.GetPartyId()));
     }
 
     private static byte[] GetModSetting(out int settingsCount)
