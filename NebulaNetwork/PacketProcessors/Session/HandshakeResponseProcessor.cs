@@ -39,6 +39,8 @@ public class HandshakeResponseProcessor : PacketProcessor<HandshakeResponse>
         ((LocalPlayer)Multiplayer.Session.LocalPlayer).IsHost = false;
         ((LocalPlayer)Multiplayer.Session.LocalPlayer).SetPlayerData(packet.LocalPlayerData, packet.IsNewPlayer);
 
+        // For a player who started from the lobby, whose starmap shows planet details
+        UIRoot.instance.uiGame.planetDetail.gameObject.SetActive(false);
         Multiplayer.Session.IsInLobby = false;
         Multiplayer.ShouldReturnToJoinMenu = false;
 
