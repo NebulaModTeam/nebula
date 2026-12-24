@@ -191,6 +191,7 @@ public class NebulaPlugin : BaseUnityPlugin, IMultiplayerMod
                 Log.Info("Patching for headless mode...");
                 harmony.PatchAll(typeof(Dedicated_Server_Patches));
             }
+            KeepLeaves.Apply(harmony);
 #if DEBUG
             Environment.SetEnvironmentVariable("MONOMOD_DMD_DUMP", "");
 #endif
