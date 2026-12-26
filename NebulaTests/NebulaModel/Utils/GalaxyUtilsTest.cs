@@ -29,9 +29,9 @@ public class GalaxyUtilsTest
     [TestMethod]
     public void FitAstroTable_MakesAMissingTable()
     {
-        int[] table = null;
+        int[]? table = null;
         GalaxyUtils.FitAstroTable(ref table, 64);
-        UnitTesting.Assert.AreEqual(25700, table.Length);
+        UnitTesting.Assert.HasCount(25700, table);
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public class GalaxyUtilsTest
         var table = new int[25700];
         table[25699] = 7;
         GalaxyUtils.FitAstroTable(ref table, 1024);
-        UnitTesting.Assert.AreEqual(GalaxyUtils.AstroTableLength(1024), table.Length);
+        UnitTesting.Assert.HasCount(GalaxyUtils.AstroTableLength(1024), table);
         UnitTesting.Assert.AreEqual(7, table[25699]);
     }
 
