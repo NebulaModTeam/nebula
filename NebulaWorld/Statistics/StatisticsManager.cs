@@ -8,6 +8,7 @@ using NebulaModel.DataStructures;
 using NebulaModel.Logger;
 using NebulaModel.Networking;
 using NebulaModel.Packets.Statistics;
+using NebulaModel.Utils;
 using UnityEngine;
 #pragma warning disable IDE0007 // Use implicit type
 #pragma warning disable IDE1006 // Naming rule
@@ -380,6 +381,7 @@ public class StatisticsManager : IDisposable
 
         if (productionProtoId != 0 && referenceSpeedTip.productionProtoId == productionProtoId)
         {
+            GalaxyUtils.FitAstroTable(ref referenceSpeedTip.loadedSubTipDatas, GameMain.galaxy.starCount);
             Array.Clear(referenceSpeedTip.loadedSubTipDatas, 0, referenceSpeedTip.loadedSubTipDatas.Length);
             listCount = br.ReadInt32();
             for (var i = 0; i < listCount; i++)
@@ -409,10 +411,7 @@ public class StatisticsManager : IDisposable
         {
             referenceSpeedTip.loadedEntryDatas = new RefSpeedTipEntryData[12000];
         }
-        if (referenceSpeedTip.loadedSubTipDatas == null)
-        {
-            referenceSpeedTip.loadedSubTipDatas = new RefSpeedSubTipEntryData[25700];
-        }
+        GalaxyUtils.FitAstroTable(ref referenceSpeedTip.loadedSubTipDatas, GameMain.galaxy.starCount);
         Array.Clear(referenceSpeedTip.loadedEntryDatas, 0, referenceSpeedTip.loadedEntryDatas.Length);
         Array.Clear(referenceSpeedTip.loadedSubTipDatas, 0, referenceSpeedTip.loadedSubTipDatas.Length);
         var data = GameMain.data;
