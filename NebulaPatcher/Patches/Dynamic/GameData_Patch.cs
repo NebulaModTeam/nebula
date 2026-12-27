@@ -96,6 +96,8 @@ internal class GameData_Patch
             }
         }
 
+        Multiplayer.Session.FactoryTicks.OnFactoryImported(planet.id);
+
         // Assign the factory to the result
         __result = __instance.factories[planet.factoryIndex];
 

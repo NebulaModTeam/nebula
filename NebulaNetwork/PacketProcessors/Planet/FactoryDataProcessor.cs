@@ -32,6 +32,7 @@ public class FactoryDataProcessor : PacketProcessor<FactoryData>
 
         var planet = GameMain.galaxy.PlanetById(packet.PlanetId);
         Multiplayer.Session.Planets.PendingFactories.Add(packet.PlanetId, packet.BinaryData);
+        Multiplayer.Session.FactoryTicks.OnFactoryDataReceived(packet.PlanetId, packet.GameTick);
         Multiplayer.Session.Planets.PendingTerrainData.Add(packet.PlanetId, packet.TerrainModData);
         Log.Info($"Parsing {packet.BinaryData.Length} bytes of data for factory {planet.name} (ID: {planet.id})");
 
