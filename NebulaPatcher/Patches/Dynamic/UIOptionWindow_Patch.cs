@@ -37,6 +37,7 @@ internal class UIOptionWindow_Patch
     private static RectTransform multiplayerContent;
     private static int multiplayerTabIndex;
     private static Dictionary<string, Action> tempToUICallbacks;
+    private static Action refreshEnumLabels;
     private static MultiplayerOptions tempMultiplayerOptions = new();
 
     // Sub tabs
@@ -52,6 +53,8 @@ internal class UIOptionWindow_Patch
     [SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "Original Function Name")]
     public static void _OnCreate_Postfix(UIOptionWindow __instance)
     {
+        Localization.OnLanguageChange -= RefreshEnumLabels;
+        refreshEnumLabels = null;
         tempToUICallbacks = new();
         tempMultiplayerOptions = new();
 
@@ -105,8 +108,7 @@ internal class UIOptionWindow_Patch
 
         // Update multiplayer tab text
         var tabText = multiplayerTab.GetComponentInChildren<Text>();
-        tabText.GetComponent<Localizer>().enabled = false;
-        tabText.text = "Multiplayer".Translate();
+        LocalizedText.Bind(tabText, "Multiplayer");
         var tabTexts = __instance.tabTexts;
         var newTabTexts = tabTexts.AddToArray(tabText);
         __instance.tabTexts = newTabTexts;
@@ -166,7 +168,7 @@ internal class UIOptionWindow_Patch
             subtabButtons.Add(subtab.GetComponent<UIButton>());
             subtab.name = $"tab-button-{subtabButtons.Count}";
             var subtabText = subtab.GetComponentInChildren<Text>();
-            subtabText.text = "General".Translate();
+            LocalizedText.Bind(subtabText, "General");
             subtabTexts.Add(subtabText);
             subtabTemplate = subtab;
         }
@@ -253,13 +255,18 @@ internal class UIOptionWindow_Patch
             subtabButtons[i].onClick += OnSubtabButtonClick;
         }
         SetSubtabIndex(0);
+        Localization.OnLanguageChange += RefreshEnumLabels;
     }
+
+    private static void RefreshEnumLabels() => refreshEnumLabels?.Invoke();
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(UIOptionWindow._OnDestroy))]
     [SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "Original Function Name")]
     public static void _OnDestroy_Postfix()
     {
+        Localization.OnLanguageChange -= RefreshEnumLabels;
+        refreshEnumLabels = null;
         tempToUICallbacks?.Clear();
     }
 
@@ -352,10 +359,10 @@ internal class UIOptionWindow_Patch
                 var index = 0;
                 if (categoryAttribute != null)
                 {
-                    index = subtabTexts.FindIndex(text => text.text.Translate() == categoryAttribute.Category.Translate());
+                    index = subtabContents.FindIndex(content => content.name == categoryAttribute.Category);
                     if (index == -1)
                     {
-                        CreateSubtab(categoryAttribute.Category.Translate());
+                        CreateSubtab(categoryAttribute.Category);
                         index = subtabTexts.Count - 1;
                     }
                 }
@@ -404,7 +411,7 @@ internal class UIOptionWindow_Patch
         subtabButtons.Add(subtab.GetComponent<UIButton>());
         subtab.name = $"tab-button-{subtabButtons.Count}";
         var subtabText = subtab.GetComponentInChildren<Text>();
-        subtabText.text = subtabName;
+        LocalizedText.Bind(subtabText, subtabName);
         subtabTexts.Add(subtabText);
 
         var content = new GameObject(subtabName, typeof(RectTransform));
@@ -455,10 +462,8 @@ internal class UIOptionWindow_Patch
         label.anchorMax = new Vector2(0, 0.5f);
         label.pivot = new Vector2(0, 0.5f);
         label.anchoredPosition = new Vector2(-10, 0);
-        var labelLocalizer = label.GetComponentInChildren<Localizer>();
-        if (labelLocalizer != null) labelLocalizer.enabled = false;
-        var labelTextComp = label.GetComponentInChildren<Text>();
-        if (labelTextComp != null) labelTextComp.text = labelText;
+        var labelTextComp = label.GetComponentInChildren<Text>(true);
+        if (labelTextComp != null) LocalizedText.Bind(labelTextComp, labelText);
 
         // Add control
         var control = Object.Instantiate(controlTemplate, rowRect, false);
@@ -473,13 +478,13 @@ internal class UIOptionWindow_Patch
     private static void CreateBooleanControl(DisplayNameAttribute control, DescriptionAttribute descriptionAttr,
         PropertyInfo prop, Vector2 anchorPosition, Transform container)
     {
-        var row = CreateControlRow(checkboxTemplate, container, anchorPosition, control.DisplayName.Translate());
+        var row = CreateControlRow(checkboxTemplate, container, anchorPosition, control.DisplayName);
         row.name = prop.Name;
         if (descriptionAttr != null)
         {
             row.gameObject.AddComponent<Tooltip>();
-            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName.Translate();
-            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
+            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName;
+            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
         var toggle = row.GetComponentInChildren<UIToggle>();
         toggle.toggle.onValueChanged.RemoveAllListeners();
@@ -514,13 +519,13 @@ internal class UIOptionWindow_Patch
         var rangeAttr = prop.GetCustomAttribute<UIRangeAttribute>();
         var sliderControl = rangeAttr is { Slider: true };
 
-        var row = CreateControlRow(sliderControl ? sliderTemplate : comboBoxTemplate, container, anchorPosition, control.DisplayName.Translate());
+        var row = CreateControlRow(sliderControl ? sliderTemplate : comboBoxTemplate, container, anchorPosition, control.DisplayName);
         row.name = prop.Name;
         if (descriptionAttr != null)
         {
             row.gameObject.AddComponent<Tooltip>();
-            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName.Translate();
-            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
+            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName;
+            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
 
         var isFloatingPoint = prop.PropertyType == typeof(float) || prop.PropertyType == typeof(double);
@@ -596,13 +601,13 @@ internal class UIOptionWindow_Patch
         var characterLimitAttr = prop.GetCustomAttribute<UICharacterLimitAttribute>();
         var contentTypeAttr = prop.GetCustomAttribute<UIContentTypeAttribute>();
 
-        var row = CreateControlRow(comboBoxTemplate, container, anchorPosition, control.DisplayName.Translate());
+        var row = CreateControlRow(comboBoxTemplate, container, anchorPosition, control.DisplayName);
         row.name = prop.Name;
         if (descriptionAttr != null)
         {
             row.gameObject.AddComponent<Tooltip>();
-            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName.Translate();
-            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
+            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName;
+            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
 
         // Replace combo with input field
@@ -641,37 +646,58 @@ internal class UIOptionWindow_Patch
     private static void CreateEnumControl(DisplayNameAttribute control, DescriptionAttribute descriptionAttr, PropertyInfo prop,
         Vector2 anchorPosition, Transform container)
     {
-        var row = CreateControlRow(comboBoxTemplate, container, anchorPosition, control.DisplayName.Translate());
+        var row = CreateControlRow(comboBoxTemplate, container, anchorPosition, control.DisplayName);
         row.name = prop.Name;
         if (descriptionAttr != null)
         {
             row.gameObject.AddComponent<Tooltip>();
-            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName.Translate();
-            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
+            row.gameObject.GetComponent<Tooltip>().Title = control.DisplayName;
+            row.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
         var combo = row.GetComponentInChildren<UIComboBox>();
-        combo.Items = Enum.GetNames(prop.PropertyType).ToList();
-        combo.ItemsData = Enum.GetValues(prop.PropertyType).OfType<int>().ToList();
+        var names = Enum.GetNames(prop.PropertyType);
+        var values = Enum.GetValues(prop.PropertyType);
+        combo.ItemsData = values.Cast<int>().ToList();
         combo.onItemIndexChange.RemoveAllListeners();
-        combo.onItemIndexChange.AddListener(() => { prop.SetValue(tempMultiplayerOptions, combo.itemIndex, null); });
 
-        tempToUICallbacks[prop.Name] = () =>
+        void OnSelectionChanged()
         {
-            combo.itemIndex = (int)prop.GetValue(tempMultiplayerOptions, null);
-        };
+            if (combo.itemIndex >= 0 && combo.itemIndex < values.Length)
+            {
+                prop.SetValue(tempMultiplayerOptions, values.GetValue(combo.itemIndex), null);
+            }
+        }
+
+        void RefreshLabels()
+        {
+            // Rebuilding the labels can change the selection while the control is being refreshed.
+            combo.onItemIndexChange.RemoveListener(OnSelectionChanged);
+            try
+            {
+                combo.Items = names.Select(name => name.Translate()).ToList();
+                combo.itemIndex = Array.IndexOf(values, prop.GetValue(tempMultiplayerOptions, null));
+            }
+            finally
+            {
+                combo.onItemIndexChange.AddListener(OnSelectionChanged);
+            }
+        }
+
+        tempToUICallbacks[prop.Name] = RefreshLabels;
+        refreshEnumLabels += RefreshLabels;
     }
 
     private static void CreateHotkeyControl(DisplayNameAttribute control, DescriptionAttribute descriptionAttr,
         PropertyInfo prop, Vector2 anchorPosition, Transform container)
     {
-        var element = KeyBinder.CreateKeyBinder(control.DisplayName.Translate());
+        var element = KeyBinder.CreateKeyBinder(control.DisplayName);
         element.SetParent(container);
         element.anchoredPosition = anchorPosition;
         if (descriptionAttr != null)
         {
             element.gameObject.AddComponent<Tooltip>();
-            element.gameObject.GetComponent<Tooltip>().Title = control.DisplayName.Translate();
-            element.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
+            element.gameObject.GetComponent<Tooltip>().Title = control.DisplayName;
+            element.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
 
         var keybinder = element.GetComponent<KeyBinder>();
@@ -691,18 +717,13 @@ internal class UIOptionWindow_Patch
         if (descriptionAttr != null)
         {
             element.gameObject.AddComponent<Tooltip>();
-            element.gameObject.GetComponent<Tooltip>().Title = display.DisplayName.Translate();
-            element.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description.Translate();
-        }
-        var localizer = element.GetComponentInChildren<Localizer>();
-        if (localizer != null)
-        {
-            localizer.enabled = false;
+            element.gameObject.GetComponent<Tooltip>().Title = display.DisplayName;
+            element.gameObject.GetComponent<Tooltip>().Text = descriptionAttr.Description;
         }
         var text = element.GetComponentInChildren<Text>();
         if (text != null)
         {
-            text.text = display.DisplayName.Translate();
+            LocalizedText.Bind(text, display.DisplayName);
         }
     }
 
@@ -722,7 +743,7 @@ internal class UIOptionWindow_Patch
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            tip = UIButtonTip.Create(true, Title, Text, 2, new Vector2(0, 0), 508, gameObject.transform, "", "");
+            tip = UIButtonTip.Create(true, Title.Translate(), Text.Translate(), 2, new Vector2(0, 0), 508, gameObject.transform, "", "");
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -758,7 +779,7 @@ internal class UIOptionWindow_Patch
             var kb = go.AddComponent<KeyBinder>();
 
             kb.functionText = uikeyEntry.functionText;
-            kb.functionText.text = label;
+            LocalizedText.Bind(kb.functionText, label);
             kb.functionText.fontSize = 18;
 
             kb.keyText = uikeyEntry.keyText;

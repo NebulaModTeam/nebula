@@ -148,18 +148,16 @@ internal class UIFatalErrorTip_Patch
     {
         var stringBuilder = new StringBuilder();
 
-        stringBuilder.Append("Error report: Game version ");
-        stringBuilder.Append(GameConfig.gameVersion.ToString());
-        stringBuilder.Append('.');
-        stringBuilder.Append(GameConfig.gameVersion.Build);
-        stringBuilder.Append(" with ");
-        stringBuilder.Append(Chainloader.PluginInfos.Values.Count);
-        stringBuilder.Append(" mods used. ");
+        // Keep the copied report in English for support requests.
+        const string heading = "Error report: Game version {0} with {1} mods used. ";
+        stringBuilder.AppendFormat(fullList ? heading : heading.Translate(),
+            $"{GameConfig.gameVersion}.{GameConfig.gameVersion.Build}", Chainloader.PluginInfos.Values.Count);
         if (Multiplayer.IsActive)
         {
             stringBuilder.Append("Nebula");
             stringBuilder.Append(PluginInfo.PLUGIN_VERSION);
-            stringBuilder.Append(Multiplayer.Session.LocalPlayer.IsHost ? " (Host)" : " (Client)");
+            var role = Multiplayer.Session.LocalPlayer.IsHost ? " (Host)" : " (Client)";
+            stringBuilder.Append(fullList ? role : role.Translate());
         }
 
         if (fullList)

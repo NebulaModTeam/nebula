@@ -15,6 +15,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Reference Include="System.Runtime.Serialization" />
       <ProjectReference Include="..\NebulaModel\NebulaModel.csproj" />
     </ItemGroup>
 

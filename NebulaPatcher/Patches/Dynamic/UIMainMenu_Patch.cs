@@ -110,7 +110,7 @@ internal class UIMainMenu_Patch
         var anchoredPosition = multiplayerButton.anchoredPosition;
         multiplayerButton.anchoredPosition = new Vector2(anchoredPosition.x,
             anchoredPosition.y + multiplayerButton.sizeDelta.y + 10);
-        OverrideButton(multiplayerButton, "Multiplayer".Translate(), OnMultiplayerButtonClick);
+        OverrideButton(multiplayerButton, "Multiplayer", OnMultiplayerButtonClick);
     }
 
     public static void OnMultiplayerButtonClick()
@@ -127,12 +127,12 @@ internal class UIMainMenu_Patch
         multiplayerSubMenu.name = "multiplayer-menu";
 
         var newGameButton = OverrideButton(multiplayerSubMenu.Find("button-multiplayer").GetComponent<RectTransform>(),
-            "New Game (Host)".Translate(), OnMultiplayerNewGameButtonClick);
-        OverrideButton(multiplayerSubMenu.Find("button-new").GetComponent<RectTransform>(), "Load Game (Host)".Translate(),
+            "New Game (Host)", OnMultiplayerNewGameButtonClick);
+        OverrideButton(multiplayerSubMenu.Find("button-new").GetComponent<RectTransform>(), "Load Game (Host)",
             OnMultiplayerLoadGameButtonClick);
-        OverrideButton(multiplayerSubMenu.Find("button-continue").GetComponent<RectTransform>(), "Join Game".Translate(),
+        OverrideButton(multiplayerSubMenu.Find("button-continue").GetComponent<RectTransform>(), "Join Game",
             OnMultiplayerJoinGameButtonClick);
-        OverrideButton(multiplayerSubMenu.Find("button-load").GetComponent<RectTransform>(), "Back".Translate(),
+        OverrideButton(multiplayerSubMenu.Find("button-load").GetComponent<RectTransform>(), "Back",
             OnMultiplayerBackButtonClick);
 
         if (BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue("dsp.galactic-scale.2", out var galacticScale) &&
@@ -183,14 +183,9 @@ internal class UIMainMenu_Patch
         mainMenuButtonGroup.gameObject.SetActive(true);
     }
 
-    private static Button OverrideButton(Component buttonObj, string newText, Action newClickCallback)
+    private static Button OverrideButton(Component buttonObj, string labelKey, Action newClickCallback)
     {
-        if (newText != null)
-        {
-            // Remove the Localizer since we don't support translation for now and it will always revert the text otherwise
-            Object.Destroy(buttonObj.GetComponentInChildren<Localizer>());
-            buttonObj.GetComponentInChildren<Text>().text = newText;
-        }
+        LocalizedText.Bind(buttonObj.GetComponentInChildren<Text>(true), labelKey);
 
         var button = buttonObj.GetComponent<Button>();
         button.onClick.RemoveAllListeners();
@@ -228,8 +223,7 @@ internal class UIMainMenu_Patch
                         switch (child2.name)
                         {
                             case "top-title":
-                                child2.GetComponent<Localizer>().enabled = false;
-                                child2.GetComponent<Text>().text = "Multiplayer".Translate();
+                                LocalizedText.Bind(child2.GetComponent<Text>(), "Multiplayer");
                                 break;
                             case "stretch-transform":
                                 for (var k = child2.childCount - 1; k >= 0; k--)
@@ -241,10 +235,13 @@ internal class UIMainMenu_Patch
                                         continue;
                                     }
 
-                                    child3.GetComponent<Localizer>().enabled = false;
-                                    child3.GetComponent<Text>().text = "Host IP Address".Translate();
+                                    LocalizedText.Bind(child3.GetComponent<Text>(), "Host IP Address");
                                     child3.name = "Host IP Address";
                                     hostIPAddressInput = child3.GetComponentInChildren<InputField>();
+                                    if (hostIPAddressInput.placeholder is Text placeholder)
+                                    {
+                                        LocalizedText.Bind(placeholder, "IP or host name[:port]");
+                                    }
                                     hostIPAddressInput.onEndEdit.RemoveAllListeners();
                                     hostIPAddressInput.onValueChanged.RemoveAllListeners();
                                     //note: connectToUrl uses Dns.getHostEntry, which can only use up to 255 chars.
@@ -270,11 +267,11 @@ internal class UIMainMenu_Patch
                     }
                     break;
                 case "start-button":
-                    OverrideButton(multiplayerMenu.Find("start-button").GetComponent<RectTransform>(), "Join Game".Translate(),
+                    OverrideButton(multiplayerMenu.Find("start-button").GetComponent<RectTransform>(), "Join Game",
                         OnJoinGameButtonClick);
                     break;
                 case "cancel-button":
-                    OverrideButton(multiplayerMenu.Find("cancel-button").GetComponent<RectTransform>(), null,
+                    OverrideButton(multiplayerMenu.Find("cancel-button").GetComponent<RectTransform>(), "Back",
                         OnJoinGameBackButtonClick);
                     break;
                 default:
@@ -292,10 +289,14 @@ internal class UIMainMenu_Patch
         addressTransform.localPosition = new Vector3(0, 335, 0);
         var passwordTransform = Object.Instantiate(addressTransform, multiplayerMenu);
         passwordTransform.localPosition += new Vector3(0, -36, 0);
-        passwordTransform.GetComponent<Text>().text = "Password (optional)".Translate();
+        LocalizedText.Bind(passwordTransform.GetComponent<Text>(), "Password (optional)");
         passwordTransform.name = "Password (optional)";
 
         passwordInput = passwordTransform.GetComponentInChildren<InputField>();
+        if (passwordInput.placeholder is Text passwordPlaceholder)
+        {
+            LocalizedText.Bind(passwordPlaceholder, "Password (optional)");
+        }
         passwordInput.contentType = InputField.ContentType.Password;
         passwordInput.text = "";
         if (Config.Options.RememberLastClientPassword && !string.IsNullOrWhiteSpace(Config.Options.LastClientPassword))
@@ -405,7 +406,7 @@ internal class UIMainMenu_Patch
         {
             InGamePopup.FadeOut();
             //re-enabling the menu again after failed connect attempt
-            InGamePopup.ShowWarning("Connect failed".Translate(), "Was not able to connect to server".Translate(), "OK");
+            InGamePopup.ShowWarning("Connect failed".Translate(), "Was not able to connect to server".Translate(), "OK".Translate());
             multiplayerMenu.gameObject.SetActive(true);
         }
         else

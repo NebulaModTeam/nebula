@@ -79,6 +79,7 @@ public class EmojiPicker : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     private void OnEnable()
     {
+        if (searchField.placeholder is TMP_Text placeholder) placeholder.text = "Search".Translate();
         RefreshIcons(lastSearch);
     }
 

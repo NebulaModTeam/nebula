@@ -37,10 +37,10 @@ public class InfoCommandHandler : IChatCommandHandler
                         server,
                         new IPUtils.IpInfo
                         {
-                            LANAddress = "Pending...".Translate(),
-                            WANv4Address = "Pending...".Translate(),
-                            WANv6Address = "Pending...".Translate(),
-                            PortStatus = "Pending...".Translate(),
+                            LANAddress = "Pending...",
+                            WANv4Address = "Pending...",
+                            WANv6Address = "Pending...",
+                            PortStatus = "Pending...",
                             DataState = IPUtils.DataState.Unset
                         },
                         full
@@ -79,21 +79,21 @@ public class InfoCommandHandler : IChatCommandHandler
     {
         StringBuilder sb = new("Server info:".Translate());
 
-        var lan = ipInfo.LANAddress;
+        var lan = TranslateStatus(ipInfo.LANAddress);
         if (IPUtils.IsIPv4(lan))
         {
             lan = $"{FormatCopyString($"{ipInfo.LANAddress}:{server.Port}")}";
         }
         sb.Append("\n  ").Append("Local IP address: ".Translate()).Append(lan);
 
-        var wanv4 = ipInfo.WANv4Address;
+        var wanv4 = TranslateStatus(ipInfo.WANv4Address);
         if (IPUtils.IsIPv4(wanv4))
         {
             wanv4 = $"{FormatCopyString($"{ipInfo.WANv4Address}:{server.Port}", true, IPFilter)}";
         }
         sb.Append("\n  ").Append("WANv4 IP address: ".Translate()).Append(wanv4);
 
-        var wanv6 = ipInfo.WANv6Address;
+        var wanv6 = TranslateStatus(ipInfo.WANv6Address);
         if (IPUtils.IsIPv6(wanv6))
         {
             wanv6 = $"{FormatCopyString($"{ipInfo.WANv6Address}:{server.Port}", true, IPFilter)}";
@@ -118,8 +118,11 @@ public class InfoCommandHandler : IChatCommandHandler
             }
         }
 
-        sb.Append("\n  ").Append("Port status: ".Translate()).Append(ipInfo.PortStatus);
-        sb.Append("\n  ").Append("Data state: ".Translate()).Append(ipInfo.DataState);
+        // Port probes can report both protocols, e.g. Open(IPv6) Closed(IPv4).
+        var portStatus = Regex.Replace(ipInfo.PortStatus ?? string.Empty, @"\b(Open|Closed)\b",
+            match => match.Value == "Open" ? "Open".Translate() : "Closed".Translate());
+        sb.Append("\n  ").Append("Port status: ".Translate()).Append(TranslateStatus(portStatus));
+        sb.Append("\n  ").Append("Data state: ".Translate()).Append(ipInfo.DataState.ToString().Translate());
         var timeSpan = DateTime.Now.Subtract(Multiplayer.Session.StartTime);
         sb.Append("\n  ").Append("Uptime: ".Translate())
             .Append($"{(int)Math.Round(timeSpan.TotalHours)}:{timeSpan.Minutes}:{timeSpan.Seconds}");
@@ -144,6 +147,14 @@ public class InfoCommandHandler : IChatCommandHandler
 
         return sb.ToString();
     }
+
+    private static string TranslateStatus(string value) => value switch
+    {
+        "Pending..." => "Pending...".Translate(),
+        "Unavailable" => "Unavailable".Translate(),
+        "Unsupported" => "Unsupported".Translate(),
+        _ => value
+    };
 
     private static string GetClientInfoText(IClient client, bool full)
     {

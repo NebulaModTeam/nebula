@@ -46,6 +46,7 @@ public class ChatWindow : MonoBehaviour, IChatView
     private void Awake()
     {
         DragTrigger = GetComponent<UIWindowDrag>();
+        LocalizePlaceholder();
 
         // Subscribe to ChatService events
         ChatService.Instance.OnMessageAdded += AddMessage;
@@ -137,6 +138,11 @@ public class ChatWindow : MonoBehaviour, IChatView
         chatBox.text = inputHistory[cursor];
         chatBox.MoveToEndOfLine(false, true);
         inputHistoryCursor = cursor;
+    }
+
+    private void LocalizePlaceholder()
+    {
+        if (chatBox.placeholder is TMP_Text placeholder) placeholder.text = "Enter message".Translate();
     }
 
     private void FocusInputField()
@@ -239,6 +245,7 @@ public class ChatWindow : MonoBehaviour, IChatView
 
     public void Show()
     {
+        LocalizePlaceholder();
         chatWindow.SetActive(true);
         notifier.gameObject.SetActive(false);
         IsActive = true;

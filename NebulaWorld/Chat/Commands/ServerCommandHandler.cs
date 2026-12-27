@@ -41,7 +41,7 @@ public class ServerCommandHandler : IChatCommandHandler
                     break;
                 }
             case "load" when parameters.Length < 2:
-                throw new ChatCommandUsageException("Need to specify a save!");
+                throw new ChatCommandUsageException("Need to specify a save!".Translate());
             case "load":
                 {
                     var saveName = parameters.Length > 1 ? parameters[1] : "";
@@ -58,7 +58,7 @@ public class ServerCommandHandler : IChatCommandHandler
                 }
             default:
                 throw new ChatCommandUsageException(
-                    "Unknown command! Available commands: {login, list, save, load, info}".Translate());
+                    string.Format("Unknown command! Available commands: {0}".Translate(), "login, list, save, load, info"));
         }
     }
 
@@ -69,6 +69,7 @@ public class ServerCommandHandler : IChatCommandHandler
 
     public string[] GetUsage()
     {
-        return ["login <password>", "list [saveNum]", "save [saveName]", "load <saveName>", "info"];
+        return ["login " + "<password>".Translate(), "list " + "[save count]".Translate(),
+            "save " + "[save name]".Translate(), "load " + "<save name>".Translate(), "info"];
     }
 }

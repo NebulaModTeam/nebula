@@ -64,7 +64,7 @@ internal class UIGalaxySelect_Patch
 
             InGamePopup.ShowInfo("The Lobby".Translate(),
                 message,
-                "Okay, cool :)",
+                "Okay, cool :)".Translate(),
                 CloseLobbyInfo);
         }
 
