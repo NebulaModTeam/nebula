@@ -62,32 +62,12 @@ internal sealed class MultiplayerMods
         }
     }
 
-    internal int ExportSettings(BinaryWriter writer)
-    {
-        var count = 0;
-        foreach (var pair in Entries)
-        {
-            if (pair.Value is IMultiplayerModWithSettings mod)
-            {
-                writer.Write(pair.Key);
-                mod.Export(writer);
-                count++;
-            }
-        }
-        return count;
-    }
+    internal byte[] ExportSettings(out int count) => ModHandshake.ExportSettings(
+        Entries.Select(pair => (pair.Key, pair.Value as IMultiplayerModWithSettings)), out count);
 
-    internal void ImportSettings(BinaryReader reader, int count)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var guid = reader.ReadString();
-            if (Entries[guid] is IMultiplayerModWithSettings mod)
-            {
-                mod.Import(reader);
-            }
-        }
-    }
+    internal bool TryImportModSettings(byte[] data, int count, out string guid, out Exception error) =>
+        ModHandshake.TryImportModSettings(data, count,
+            key => Entries.TryGetValue(key, out var mod) ? mod as IMultiplayerModWithSettings : null, out guid, out error);
 
     private sealed class VersionOnlyMod(System.Version version) : IMultiplayerMod
     {

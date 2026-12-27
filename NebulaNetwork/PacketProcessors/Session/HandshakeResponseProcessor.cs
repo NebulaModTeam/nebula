@@ -18,9 +18,9 @@ public class HandshakeResponseProcessor : PacketProcessor<HandshakeResponse>
 {
     protected override void ProcessPacket(HandshakeResponse packet, NebulaConnection conn)
     {
-        using (var p = new BinaryUtils.Reader(packet.ModsSettings))
+        if (Client is not NebulaNetwork.Client client || !client.TryImportModSettings(packet.ModsSettings, packet.ModsSettingsCount))
         {
-            Multiplayer.Session.Mods.ImportSettings(p.BinaryReader, packet.ModsSettingsCount);
+            return;
         }
 
         // overwrite local setting with host setting, but dont save it as its a temp setting for this session

@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NebulaAPI.GameState;
@@ -33,10 +34,10 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
 
         var player = Players.Get(conn, EConnectionStatus.Pending);
 
-        if (player is null)
+        if (player is null || conn.IsPlayerCounted)
         {
             Multiplayer.Session.Server.Disconnect(conn, DisconnectionReason.InvalidData);
-            Log.Warn("WARNING: Player tried to enter lobby without being in the pending list");
+            Log.Warn("Unexpected or duplicate lobby request");
             return;
         }
 
@@ -48,15 +49,25 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
             return;
         }
 
-        if (!ModsVersionCheck(packet, out var disconnectionReason, out var reasonMessage))
+        byte[] modsSettings;
+        int modSettingCount;
+        try
         {
-            Log.Warn("Reject connection because mods mismatch");
+            if (!ModsVersionCheck(packet, out var reason, out var message))
+            {
+                Server.Disconnect(conn, reason, message);
+                return;
+            }
 
-            Multiplayer.Session.Server.Disconnect(conn, disconnectionReason, reasonMessage);
-            // pendingPlayers.Remove(conn);
+            // Export before counting the player or announcing a join to other clients.
+            modsSettings = Multiplayer.Session.Mods.ExportSettings(out modSettingCount);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Failed to prepare mod handshake for connection {conn.Id}: {ex}");
+            Server.Disconnect(conn, DisconnectionReason.InvalidData, ModHandshake.SettingsFailure);
             return;
         }
-
 
         var isNewUser = false;
 
@@ -85,6 +96,7 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
         // Add the username to the player data
         player.Data.Username = !string.IsNullOrWhiteSpace(packet.Username) ? packet.Username : $"Player {player.Id}";
 
+        conn.IsPlayerCounted = true;
         Multiplayer.Session.NumPlayers += 1;
         DiscordManager.UpdateRichPresence();
 
@@ -111,7 +123,6 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
                 gameDesc.combatSettings.Export(p.BinaryWriter);
                 combatSettingsData = p.CloseAndGetBytes();
             }
-            var modsSettings = GetModSetting(out var modSettingCount);
             player.SendPacket(new HandshakeResponse(in gameDesc, combatSettingsData, false, (PlayerData)player.Data, modsSettings,
                 modSettingCount, Config.Options.SyncSoil, Multiplayer.Session.NumPlayers, DiscordManager.GetPartyId()));
         }
@@ -124,20 +135,12 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
                 gameDesc.combatSettings.Export(p.BinaryWriter);
                 combatSettingsData = p.CloseAndGetBytes();
             }
-            var modsSettings = GetModSetting(out var modSettingCount);
             player.SendPacket(new LobbyResponse(in gameDesc, combatSettingsData, modsSettings, modSettingCount,
                 Multiplayer.Session.NumPlayers, DiscordManager.GetPartyId()));
 
             // Send overriden Planet and Star names
             player.SendPacket(new NameInputPacket(GameMain.galaxy));
         }
-    }
-
-    private static byte[] GetModSetting(out int settingsCount)
-    {
-        using var p = new BinaryUtils.Writer();
-        settingsCount = Multiplayer.Session.Mods.ExportSettings(p.BinaryWriter);
-        return p.CloseAndGetBytes();
     }
 
     private static bool ModsVersionCheck(in LobbyRequest packet, out DisconnectionReason reason, out string reasonString)
@@ -177,10 +180,11 @@ public class LobbyRequestProcessor : PacketProcessor<LobbyRequest>
             }
 
             var hostVersion = pair.Value.Version;
-            if (!pair.Value.CheckVersion(hostVersion, value))
+            if (!ModHandshake.CheckVersion(pair.Value, hostVersion, value, out var detail))
             {
                 reason = DisconnectionReason.ModVersionMismatch;
-                reasonString = $"{pair.Key};{value};{hostVersion}";
+                Log.Warn($"Mod version mismatch for {pair.Key}, client '{value}', host '{hostVersion}'. {detail}");
+                reasonString = ModHandshake.VersionMismatch(pair.Key, value, hostVersion, detail);
                 return false;
             }
         }

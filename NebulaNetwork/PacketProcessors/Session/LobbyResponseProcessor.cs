@@ -17,10 +17,11 @@ internal class LobbyResponseProcessor : PacketProcessor<LobbyResponse>
 {
     protected override void ProcessPacket(LobbyResponse packet, NebulaConnection conn)
     {
-        using (var p = new BinaryUtils.Reader(packet.ModsSettings))
+        if (Client is not NebulaNetwork.Client client || !client.TryImportModSettings(packet.ModsSettings, packet.ModsSettingsCount))
         {
-            Multiplayer.Session.Mods.ImportSettings(p.BinaryReader, packet.ModsSettingsCount);
+            return;
         }
+
         ((LocalPlayer)Multiplayer.Session.LocalPlayer).IsHost = false;
         Multiplayer.Session.NumPlayers = packet.NumPlayers;
         Multiplayer.Session.IsInLobby = true;

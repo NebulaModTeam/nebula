@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -112,6 +111,12 @@ public class Server : IServer
     {
         // Packets the client sent before it left, e.g. its last PlayerMechaData, still need its player.
         PacketProcessor.ProcessPacketQueue();
+
+        if (conn is NebulaConnection { IsPlayerCounted: false })
+        {
+            RemovePendingPlayer(conn);
+            return;
+        }
 
         Multiplayer.Session.NumPlayers -= 1;
         DiscordManager.UpdateRichPresence();
@@ -326,14 +331,25 @@ public class Server : IServer
 
     public void Disconnect(INebulaConnection conn, DisconnectionReason reason, string reasonMessage = "")
     {
-        Players.TryRemove(conn, out var player);
-        if (Encoding.UTF8.GetBytes(reasonMessage).Length <= 123)
+        var connection = (NebulaConnection)conn;
+        var message = ModHandshake.Truncate(reasonMessage);
+        if (message != reasonMessage)
         {
-            ((NebulaConnection)conn).peerSocket.Close((ushort)reason, reasonMessage);
+            Log.Warn($"Full disconnect reason for connection {conn.Id}: {reasonMessage}");
         }
-        else
+        if (!connection.IsPlayerCounted)
         {
-            throw new ArgumentException("Reason string cannot take up more than 123 bytes");
+            // HostStillLoading skips the normal close callback. Reclaim the pending ID here as well.
+            RemovePendingPlayer(conn);
+        }
+        connection.peerSocket.Close((ushort)reason, message);
+    }
+
+    private void RemovePendingPlayer(INebulaConnection conn)
+    {
+        if (Players.TryRemove(conn, out var player))
+        {
+            PlayerIdPool.Enqueue(player.Id);
         }
     }
 
