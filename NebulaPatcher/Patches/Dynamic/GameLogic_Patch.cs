@@ -44,6 +44,7 @@ public class GameLogic_Patch
         {
             Multiplayer.Session.Launch.CollectProjectile();
             Multiplayer.Session.Statistics.SendBroadcastIfNeeded(time);
+            Multiplayer.Session.PowerNetworks.GameTick();
             return;
         }
 

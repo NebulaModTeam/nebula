@@ -31,6 +31,15 @@ internal class PowerSystem_Patch
         }
     }
 
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(PowerSystem.GameTick))]
+    public static void PowerSystem_GameTick_Postfix(PowerSystem __instance, long time)
+    {
+        if (!Multiplayer.IsActive || !Multiplayer.Session.IsClient) return;
+
+        Multiplayer.Session.PowerNetworks.Apply(__instance, time);
+    }
+
     [HarmonyPrefix]
     [HarmonyPatch(nameof(PowerSystem.RemoveNodeComponent))]
     public static bool RemoveNodeComponent(PowerSystem __instance, int id)
