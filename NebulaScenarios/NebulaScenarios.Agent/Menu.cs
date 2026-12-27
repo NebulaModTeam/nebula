@@ -1,7 +1,9 @@
 ﻿#region
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NebulaWorld;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,15 +15,30 @@ namespace NebulaScenarios.Agent;
 // Drives the game's and Nebula's menus by invoking their buttons, as a click would.
 public static class Menu
 {
-    public static void HostNewGame(int seed, int starCount, bool sandbox)
+    public static void HostNewGame(int seed, int? starCount, bool sandbox)
     {
         Click("Main Menu/button-group/button-multiplayer");
         Click("Main Menu/multiplayer-menu/button-multiplayer");
         var galaxySelect = UIRoot.instance.galaxySelect;
         galaxySelect.seedInput.text = seed.ToString();
         galaxySelect.OnSeedInputSubmit(galaxySelect.seedInput.text);
-        galaxySelect.starCountSlider.value = starCount;
+        if (starCount != null)
+        {
+            galaxySelect.starCountSlider.value = starCount.Value;
+        }
         galaxySelect.sandboxToggle.toggle.isOn = sandbox;
+    }
+
+    // The save list opens with the menu's own button; the entry is picked as a click would.
+    public static void HostSavedGame(string name)
+    {
+        Click("Main Menu/button-group/button-multiplayer");
+        Click("Main Menu/multiplayer-menu/button-new");
+        var window = UIRoot.instance.loadGameWindow;
+        var entries = (List<UIGameSaveEntry>)typeof(UILoadGameWindow).GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(window);
+        window.selected = entries.FirstOrDefault(e => e.saveName == name) ?? throw new InvalidOperationException($"No save {name}");
+        window.OnLoadClick(0);
     }
 
     public static void JoinGame(string address)
@@ -36,9 +53,20 @@ public static class Menu
 
     public static void StartGame()
     {
+        // Like a player, not on a closed lobby, e.g. while the game started by the press before loads.
+        if (!UIRoot.instance.galaxySelect.active)
+        {
+            return;
+        }
         // As a player closes the host's "please wait" before starting again
         InGamePopup.FadeOut();
         Click("Galaxy Select/start-button");
+    }
+
+    public static string Popup()
+    {
+        var stack = UIMessageBox.messageStack;
+        return stack is { Count: > 0 } ? stack[stack.Count - 1]?.m_TitleText.text : null;
     }
 
     public static void LeaveGame()

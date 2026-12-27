@@ -11,11 +11,11 @@ public class GetStatus : Command<Status>
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 
-// Host a new game through the multiplayer menu, up to its lobby.
+// Host a new game through the multiplayer menu, up to its lobby. A StarCount of null keeps the menu's.
 public class HostNewGame : Command<Done>
 {
     public int Seed { get; set; }
-    public int StarCount { get; set; }
+    public int? StarCount { get; set; }
     public ushort Port { get; set; }
     public bool Sandbox { get; set; }
 
@@ -38,6 +38,12 @@ public class StartGame : Command<Done>
 
 // Back to the main menu: from the lobby with its cancel button, from the game through the escape menu.
 public class LeaveGame : Command<Done>
+{
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Answers the message box on top with its first button, as a player confirms it; false when none is shown.
+public class ClosePopup : Command<bool>
 {
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
@@ -82,6 +88,23 @@ public class GetBuildings : Command<Dictionary<int, int>>
 // Settings of the first station on the local planet, e.g. "slot 1 max" -> "1000".
 public class GetStation : Command<Dictionary<string, string>>
 {
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Saves the running game under Name; false if the save failed.
+public class SaveGame : Command<bool>
+{
+    public string Name { get; set; }
+
+    public override object Accept(ICommandHandler handler) => handler.Handle(this);
+}
+
+// Host the save Name through the multiplayer menu, as the load window's click does.
+public class HostSavedGame : Command<Done>
+{
+    public string Name { get; set; }
+    public ushort Port { get; set; }
+
     public override object Accept(ICommandHandler handler) => handler.Handle(this);
 }
 

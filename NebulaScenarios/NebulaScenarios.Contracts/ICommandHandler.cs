@@ -13,12 +13,18 @@ public interface ICommandHandler
     Done Handle(JoinGame command);
     Done Handle(StartGame command);
     Done Handle(LeaveGame command);
+    bool Handle(ClosePopup command);
     Snapshot Handle(GetSnapshot command);
     Done Handle(SendBarrier command);
     int Handle(GetBarrier command);
     List<string> Handle(TakeErrors command);
     Dictionary<int, int> Handle(GetInventory command);
     Done Handle(Quit command);
+    bool Handle(SaveGame command);
+    Done Handle(HostSavedGame command);
+    string Handle(TakeScreenshot command);
+    bool Handle(ScreenshotSaved command);
+    string Handle(AskMod command);
     int Handle(GiveItems command);
     Done Handle(UnlockItem command);
     string Handle(UnlockTech command);

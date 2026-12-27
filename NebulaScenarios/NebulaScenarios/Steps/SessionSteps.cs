@@ -9,6 +9,8 @@ public class SessionSteps(Cluster cluster, Game game)
 {
     private static readonly TimeSpan loadTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan startAgainDelay = TimeSpan.FromSeconds(2);
+    // Nebula's refusal of a connection while the host lets another player in
+    private const string BusyTitle = "Server Busy";
     private const int Seed = 1;
     private const int StarCount = 20;
 
@@ -19,17 +21,40 @@ public class SessionSteps(Cluster cluster, Game game)
     [Given("^a new game with (.+)$")]
     public async Task GivenANewGameWith(string[] peers)
     {
-        await NewGame(peers, false);
+        await NewGame(peers, false, StarCount);
+    }
+
+    // The star count and every setting the menu opens with, e.g. a mod's own; only the seed is fixed.
+    [Given("^a new default game with (.+)$")]
+    public async Task GivenANewDefaultGameWith(string[] peers)
+    {
+        await NewGame(peers, false, null);
     }
 
     // With the sandbox tools on, as the lobby's sandbox toggle does.
     [Given("^a new sandbox game with (.+)$")]
     public async Task GivenANewSandboxGameWith(string[] peers)
     {
-        await NewGame(peers, true);
+        await NewGame(peers, true, StarCount);
     }
 
-    private async Task NewGame(string[] peers, bool sandbox)
+    private async Task NewGame(string[] peers, bool sandbox, int? starCount)
+    {
+        var instances = await Prepare(peers);
+        var host = instances[0];
+        await host.Send(new HostNewGame { Seed = Seed, StarCount = starCount, Port = cluster.Config.HostPort, Sandbox = sandbox });
+        await host.WaitFor(s => s is { Phase: Phase.Lobby, Role: Role.Host }, loadTimeout, "host lobby");
+        await host.Send(new StartGame());
+        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
+        foreach (var client in instances.Skip(1))
+        {
+            await Join(host, client, false);
+        }
+    }
+
+    // Every instance in the main menu with its errors and chat of earlier scenarios taken; the peers are this scenario's.
+    // Public: the steps of other test projects start their games with it.
+    public async Task<Instance[]> Prepare(string[] peers)
     {
         // Starts those not running yet
         await Task.WhenAll(peers.Select(cluster.Get));
@@ -51,15 +76,32 @@ public class SessionSteps(Cluster cluster, Game game)
             await instance.Send(new TakeChat());
         }
 
-        var host = instances[0];
-        await host.Send(new HostNewGame { Seed = Seed, StarCount = StarCount, Port = cluster.Config.HostPort, Sandbox = sandbox });
-        await host.WaitFor(s => s is { Phase: Phase.Lobby, Role: Role.Host }, loadTimeout, "host lobby");
-        await host.Send(new StartGame());
-        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted game");
-        foreach (var client in instances.Skip(1))
-        {
-            await Join(host, client, false);
-        }
+        return instances;
+    }
+
+    // Given, not When: the inventory hook of a When step needs a multiplayer session.
+    [Given("^the host saves the game as \"(.+)\"$")]
+    public async Task GivenHostSaves(string name)
+    {
+        Assert.IsTrue(await game.Host.Send(new SaveGame { Name = name }), "the save succeeded");
+    }
+
+    [Given("^the host hosts the saved game \"(.+)\"$")]
+    public async Task GivenHostHostsSave(string name)
+    {
+        var host = game.Host;
+        await host.Send(new LeaveGame());
+        await host.WaitFor(s => s.Phase == Phase.Menu, loadTimeout, "main menu");
+        await host.Send(new HostSavedGame { Name = name, Port = cluster.Config.HostPort });
+        await host.WaitFor(s => s is { Phase: Phase.InGame, Role: Role.Host }, loadTimeout, "hosted save");
+        await host.Settle();
+    }
+
+    [Given("^the peers wait (\\d+) seconds$")]
+    [When("^the peers wait (\\d+) seconds$")]
+    public async Task WhenPeersWait(int seconds)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
     }
 
     [Given("^(host|client [A-Z]) stands (\\d+) m (east|north|west|south)$")]
@@ -119,6 +161,27 @@ public class SessionSteps(Cluster cluster, Game game)
             $"{first} and {second} connected");
     }
 
+    // The second connects once the first has left the lobby for the game: the host refuses it until the first is in.
+    [When("^(client [A-Z]) joins while the host lets (client [A-Z]) in$")]
+    public async Task WhenClientJoinsWhileAnother(string second, string first)
+    {
+        var names = new[] { first, second }.Select(Cluster.InstanceName).ToArray();
+        foreach (var name in names)
+        {
+            await ToMainMenu(await cluster.Get(name));
+        }
+        var clients = await Task.WhenAll(names.Select(cluster.Get));
+        var connected = (await game.Host.Send(new GetStatus())).Connected;
+        game.Peers = [.. game.Peers, .. clients];
+        Assert.AreEqual(Phase.Lobby, (await Connect(clients[0])).Phase, $"{first} is new to this game");
+        await clients[0].Send(new StartGame());
+        await clients[0].WaitFor(s => s.Phase is Phase.Loading or Phase.InGame, loadTimeout, "loading the host's game");
+        await Enter(clients[1], false);
+        await clients[0].WaitFor(s => s.Phase == Phase.InGame, loadTimeout, "the host's game");
+        await game.Host.WaitFor(s => s.Joining == 0 && s.Connected == connected + clients.Length, loadTimeout,
+            $"{first} and {second} connected");
+    }
+
     [Then("^(client [A-Z]) is back where it left$")]
     public async Task ThenClientIsBackWhereItLeft(string name)
     {
@@ -147,9 +210,7 @@ public class SessionSteps(Cluster cluster, Game game)
     // Only a player new to this game passes the lobby, to pick a birth planet.
     private async Task Enter(Instance client, bool known)
     {
-        await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
-        var status = await client.WaitFor(s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client }, loadTimeout,
-            "lobby or game");
+        var status = await Connect(client);
         Assert.AreEqual(known ? Phase.InGame : Phase.Lobby, status.Phase,
             $"{client.Name} is {(known ? "known" : "new")} to this game");
         if (!known)
@@ -167,6 +228,30 @@ public class SessionSteps(Cluster cluster, Game game)
                 }
             } while (status.Phase == Phase.Lobby && DateTime.UtcNow < until);
             Assert.AreEqual(Phase.InGame, status.Phase, $"{client.Name}: the host still refuses the start after {loadTimeout}");
+        }
+    }
+
+    // While another player joins, the host refuses the connection: the player confirms and joins again, until it gets in.
+    private async Task<Status> Connect(Instance client)
+    {
+        var until = DateTime.UtcNow + loadTimeout;
+        while (true)
+        {
+            await client.Send(new JoinGame { Address = $"127.0.0.1:{cluster.Config.HostPort}" });
+            // Other boxes while loading, e.g. Nebula's "Loading", are no refusal.
+            var status = await client.WaitFor(
+                s => s is { Phase: Phase.Lobby or Phase.InGame, Role: Role.Client } || s is { Phase: Phase.Loading, Popup: BusyTitle },
+                loadTimeout, "lobby, game or a refusal");
+            if (status.Phase != Phase.Loading)
+            {
+                return status;
+            }
+            Assert.IsLessThan(until, DateTime.UtcNow, $"{client.Name}: the host is still busy after {loadTimeout}");
+            Console.WriteLine($"{client.Name}: {BusyTitle}, joining again");
+            // Confirming leads back to Nebula's join menu, which hides the main menu.
+            await client.Send(new ClosePopup());
+            await client.WaitFor(s => s is { Role: Role.None, Popup: null }, loadTimeout, "join menu");
+            await Task.Delay(startAgainDelay);
         }
     }
 

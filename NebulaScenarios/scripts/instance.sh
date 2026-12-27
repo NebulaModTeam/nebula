@@ -46,6 +46,12 @@ done
 # Copied, not linked: Wine may not read the checkout (macOS privacy folders such as Desktop).
 rm -rf "$dir/BepInEx/plugins/nebula-ScenarioAgent"
 cp -R "$agent" "$dir/BepInEx/plugins/nebula-ScenarioAgent"
+IFS=: read -ra test_plugins <<<"$DSP_TEST_PLUGINS"
+for plugin in ${test_plugins[@]+"${test_plugins[@]}"}; do
+  [[ -d "$plugin" ]] || fail "DSP_TEST_PLUGINS: $plugin is not a folder"
+  rm -rf "${dir:?}/BepInEx/plugins/$(basename "$plugin")"
+  cp -R "$plugin" "$dir/BepInEx/plugins/$(basename "$plugin")"
+done
 
 # Detached from the terminal; $1 = log of Wine's own output. Not via nohup, which as a macOS system binary drops DYLD_*.
 background() {

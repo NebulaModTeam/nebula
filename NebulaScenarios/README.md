@@ -26,9 +26,18 @@ The scripts are tested under Wine on macOS only, not yet on Windows or Linux.
 
 `scripts/stop` ends instance NAME and returns once its process is gone, killing it after a grace period. The runner calls it on a restart, for an instance stuck outside the menu, and for each instance at the end of a run, both after telling the instance to quit.
 
-Settings are environment variables, listed in `common.ps1` and `common.sh`: the game folder, the instances' folder, the documents folder to copy from, Steam and the grace period. Under Wine also `WINE`, `WINEPREFIX` and whatever else your Wine needs.
+Settings are environment variables, listed in `common.ps1` and `common.sh`: the game folder, the instances' folder, the documents folder to copy from, Steam, the grace period and `DSP_TEST_PLUGINS`. Under Wine also `WINE`, `WINEPREFIX` and whatever else your Wine needs.
 
 ## Checks
 
 - `all peers agree`: a barrier packet goes through the host to every client, then each client's snapshot must equal the host's in every area both have loaded. `GameState` in the agent defines what a snapshot holds.
 - `no peer logged an error`: errors and exceptions from any log source since the scenario started.
+
+## Scenarios of other mods
+
+A mod keeps its scenarios in a test project of its own (Reqnroll on MSTest, versions as in `NebulaScenarios.csproj`) that references `NebulaScenarios/NebulaScenarios.csproj` and lists `NebulaScenarios` under `bindingAssemblies` in its `reqnroll.json`, so its features use all steps here.
+
+- Its steps start their games with the public `SessionSteps.Prepare` and read the mod's state with `AskMod { Type, Verb, Args }`: the agent calls the public static `string Run(string verb, string args)` of the class `Type` (full name) of any loaded plugin.
+- `DSP_TEST_PLUGINS`: plugin folders separated like `PATH` (`:` on macOS and Linux, `;` on Windows), copied into each instance's `BepInEx/plugins` on every start.
+- `LauncherConfig.Load` reads `launcher.json` from the output folder of the running test project; the project reference copies it there, so the file stays in this folder.
+- Every When step records the inventories first (`Hooks`), so it needs a running game; the same step as Given does not.

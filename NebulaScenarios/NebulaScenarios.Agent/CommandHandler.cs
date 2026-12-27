@@ -33,7 +33,8 @@ public class CommandHandler : ICommandHandler
             Connected = players?.Connected.Count ?? 0,
             HandItem = GameMain.mainPlayer?.inhandItemId ?? 0,
             Tool = GameMain.mainPlayer?.controller?.actionBuild?.activeTool?.GetType().Name,
-            StationWindow = Stations.Shown()
+            StationWindow = Stations.Shown(),
+            Popup = Menu.Popup()
         };
     }
 
@@ -62,6 +63,11 @@ public class CommandHandler : ICommandHandler
         return new Done();
     }
 
+    public bool Handle(ClosePopup command)
+    {
+        return UIMessageBox.CloseTopMessage();
+    }
+
     public Snapshot Handle(GetSnapshot command)
     {
         return GameState.Capture();
@@ -86,6 +92,33 @@ public class CommandHandler : ICommandHandler
     public Dictionary<int, int> Handle(GetInventory command)
     {
         return GameState.Inventory();
+    }
+
+    public bool Handle(SaveGame command)
+    {
+        return GameSave.SaveCurrentGame(command.Name);
+    }
+
+    public Done Handle(HostSavedGame command)
+    {
+        Config.Options.HostPort = command.Port;
+        Menu.HostSavedGame(command.Name);
+        return new Done();
+    }
+
+    public string Handle(TakeScreenshot command)
+    {
+        return Screenshot.Take(command.Name, command.Scale);
+    }
+
+    public bool Handle(ScreenshotSaved command)
+    {
+        return Screenshot.Saved(command.Path);
+    }
+
+    public string Handle(AskMod command)
+    {
+        return Mods.Ask(command.Type, command.Verb, command.Args);
     }
 
     public Done Handle(Quit command)
