@@ -1,7 +1,5 @@
 ﻿#region
 
-using BepInEx.Bootstrap;
-using NebulaAPI.Interfaces;
 using NebulaAPI.Packets;
 using NebulaModel;
 using NebulaModel.Logger;
@@ -22,15 +20,7 @@ public class HandshakeResponseProcessor : PacketProcessor<HandshakeResponse>
     {
         using (var p = new BinaryUtils.Reader(packet.ModsSettings))
         {
-            for (var i = 0; i < packet.ModsSettingsCount; i++)
-            {
-                var guid = p.BinaryReader.ReadString();
-                var info = Chainloader.PluginInfos[guid];
-                if (info.Instance is IMultiplayerModWithSettings mod)
-                {
-                    mod.Import(p.BinaryReader);
-                }
-            }
+            Multiplayer.Session.Mods.ImportSettings(p.BinaryReader, packet.ModsSettingsCount);
         }
 
         // overwrite local setting with host setting, but dont save it as its a temp setting for this session

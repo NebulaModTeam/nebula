@@ -17,4 +17,13 @@
     <ItemGroup>
         <PackageReference Include="System.Net.Http" Version="4.3.4" />
     </ItemGroup>
+    <PropertyGroup>
+        <NBGV_ThisAssemblyNamespace>NebulaModel</NBGV_ThisAssemblyNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="NebulaWorld" />
+        <InternalsVisibleTo Include="NebulaNetwork" />
+        <InternalsVisibleTo Include="NebulaTests" />
+    </ItemGroup>
 </Project>

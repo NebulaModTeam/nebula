@@ -37,6 +37,9 @@ public class NebulaModAPI : BaseUnityPlugin
     private static ConstructorInfo binaryWriterConstructor;
     private static ConstructorInfo binaryReaderConstructor;
 
+    private static readonly MultiplayerModRegistry multiplayerMods = new();
+    private static readonly BepInEx.Logging.ManualLogSource registrationLog = BepInEx.Logging.Logger.CreateLogSource(API_NAME);
+
     public static readonly List<Assembly> TargetAssemblies = [];
 
     /// <summary>
@@ -131,6 +134,34 @@ public class NebulaModAPI : BaseUnityPlugin
 
         Logger.LogInfo("Nebula API is ready!");
     }
+
+    /// <summary>
+    ///     Register a multiplayer adapter before hosting or joining. Each session keeps its initial set of adapters.
+    /// </summary>
+    /// <returns>False if a different registered instance or multiplayer plugin owns this GUID.</returns>
+    /// <exception cref="ArgumentException">The GUID is empty or whitespace.</exception>
+    /// <exception cref="ArgumentNullException">The adapter is null.</exception>
+    public static bool RegisterMultiplayerMod(string guid, IMultiplayerMod mod)
+    {
+        var plugin = guid != null && Chainloader.PluginInfos.TryGetValue(guid, out var info) ? info.Instance as IMultiplayerMod : null;
+        if (multiplayerMods.Register(guid, mod, plugin))
+        {
+            return true;
+        }
+        registrationLog.LogWarning($"A different multiplayer mod already uses GUID '{guid}'.");
+        return false;
+    }
+
+    /// <summary>
+    ///     Remove a runtime registration for future sessions. The GUID and instance must both match.
+    /// </summary>
+    /// <returns>True if the registration was removed.</returns>
+    public static bool UnregisterMultiplayerMod(string guid, IMultiplayerMod mod)
+    {
+        return multiplayerMods.Unregister(guid, mod);
+    }
+
+    internal static IReadOnlyDictionary<string, IMultiplayerMod> GetRegisteredMods() => multiplayerMods.Snapshot();
 
     /// <summary>
     ///     Register all packets within assembly

@@ -1,10 +1,12 @@
-﻿using NebulaModel.Networking.Serialization;
+﻿using NebulaAPI.Packets;
+using NebulaModel.Networking.Serialization;
 // Not sure why I had to do this, I think unity stuff interfering
 using UnitTesting = Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace NebulaTests.NebulaModel.Networking.Serialization;
 
 #pragma warning disable CS0659 // Type overrides Object.Equals(object o) but does not override Object.GetHashCode()
+[HidePacketInDebugLogs] // The test host runs without the game's logger.
 public class SampleDictionaryPacket
 #pragma warning restore CS0659
 {

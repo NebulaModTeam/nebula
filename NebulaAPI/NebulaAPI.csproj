@@ -8,6 +8,11 @@
         <PackageProjectUrl>https://github.com/hubastard/nebula</PackageProjectUrl>
         <GitVersionBaseDirectory>$(MSBuildThisFileDirectory)</GitVersionBaseDirectory>
         <TargetFramework>net472</TargetFramework>
+        <NBGV_ThisAssemblyNamespace>NebulaAPI</NBGV_ThisAssemblyNamespace>
     </PropertyGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="NebulaModel" />
+        <InternalsVisibleTo Include="NebulaTests" />
+    </ItemGroup>
 </Project>
