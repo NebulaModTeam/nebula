@@ -223,7 +223,8 @@ public class Client : IClient
             gameStateUpdateTimer += Time.deltaTime;
             if (gameStateUpdateTimer >= GAME_STATE_UPDATE_INTERVAL)
             {
-                if (!GameMain.isFullscreenPaused)
+                // While the packet processing is paused, the reply would wait and its round trip time say nothing
+                if (!GameMain.isFullscreenPaused && PacketProcessor.EnablePacketProcessing)
                 {
                     SendPacket(new GameStateRequest());
                 }

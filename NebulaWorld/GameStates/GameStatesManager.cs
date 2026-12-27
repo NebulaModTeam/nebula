@@ -26,6 +26,7 @@ public class GameStatesManager : IDisposable
     // UPS syncing by GameStateUpdate packet
     private readonly float BUFFERING_TICK = 60f;
     private readonly float BUFFERING_TIME = 30f;
+    private readonly long SLOW_RTT = 1000;
     private float averageUPS = 60f;
     private int averageRTT;
     private bool hasChanged;
@@ -72,6 +73,13 @@ public class GameStatesManager : IDisposable
         // We offset the tick received to account for the time it took to receive the packet
         var tickOffsetSinceSent = (long)Math.Round(unitsPerSecond * rtt / 2 / 1000);
         var currentGameTick = gameTick + tickOffsetSinceSent;
+        if (rtt > SLOW_RTT)
+        {
+            // The reply waited behind a large packet, e.g. a factory, so half the RTT is off by seconds.
+            // The host's tick is only known to be between gameTick and gameTick + RTT: keep ours if it is in there.
+            // At full speed, as unitsPerSecond is low right after the host sent a factory.
+            currentGameTick = Math.Min(Math.Max(GameMain.gameTick, gameTick), gameTick + 60 * rtt / 1000);
+        }
         var diff = currentGameTick - GameMain.gameTick;
 
         // Discard abnormal packet (usually after host saving the file)
@@ -81,7 +89,7 @@ public class GameStatesManager : IDisposable
             if (GameMain.gameTick < 1200L)
             {
                 averageRTT = (int)rtt;
-                GameMain.gameTick = currentGameTick;
+                SetGameTick(currentGameTick);
             }
             Log.Debug(
                 $"GameStateUpdate unstable. RTT:{rtt}(avg{averageRTT}) UPS:{unitsPerSecond:F2}(avg{averageUPS:F2})");
@@ -94,7 +102,7 @@ public class GameStatesManager : IDisposable
             if (GameMain.gameTick > 0 && Mathf.Abs(diff) > 5)
             {
                 Log.Debug($"Game Tick desync. {GameMain.gameTick} skip={diff} UPS:{unitsPerSecond:F2}(avg{averageUPS:F2})");
-                GameMain.gameTick = currentGameTick;
+                SetGameTick(currentGameTick);
             }
             // Reset FixUPS when user turns off the option
             if (!hasChanged)
@@ -124,7 +132,8 @@ public class GameStatesManager : IDisposable
                 }
             case < MinUPS:
                 {
-                    if (diff + averageUPS - MinUPS < -BUFFERING_TICK)
+                    // Slow down instead of jumping back, as the factories would run the same ticks twice
+                    if (diff + (averageUPS - MinUPS) * BUFFERING_TIME < -BUFFERING_TICK)
                     {
                         skipTick = (long)(ups - MinUPS);
                     }
@@ -135,12 +144,18 @@ public class GameStatesManager : IDisposable
         if (skipTick != 0)
         {
             Log.Debug($"Game Tick desync. skip={skipTick} diff={diff,2}, RTT={rtt}ms, UPS={unitsPerSecond:F2}(avg{averageUPS:F2})");
-            GameMain.gameTick += skipTick;
+            SetGameTick(GameMain.gameTick + skipTick);
         }
         FPSController.SetFixUPS(ups);
         hasChanged = true;
         // Tick difference in the next second. Expose for other mods
         NotifyTickDifference(diff / 1f + averageUPS - ups);
+    }
+
+    private static void SetGameTick(long gameTick)
+    {
+        Multiplayer.Session.FactoryTicks.OnTicksSkipped(gameTick - GameMain.gameTick);
+        GameMain.gameTick = gameTick;
     }
 
 #pragma warning disable IDE0060

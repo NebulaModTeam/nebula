@@ -47,6 +47,8 @@ public class GameLogic_Patch
             return;
         }
 
+        Multiplayer.Session.FactoryTicks.CatchUp();
+
         try
         {
             // Client: Update visual effects that don't affect the production

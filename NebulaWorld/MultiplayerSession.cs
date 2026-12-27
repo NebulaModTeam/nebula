@@ -44,6 +44,7 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
         Combat = new CombatManager();
         Enemies = new EnemyManager();
         Factories = new FactoryManager();
+        FactoryTicks = new FactoryTickManager();
         Storage = new StorageManager();
         PowerTowers = new PowerTowerManager();
         Belts = new BeltManager();
@@ -68,6 +69,7 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
     public SimulatedWorld World { get; set; }
     public CombatManager Combat { get; set; }
     public EnemyManager Enemies { get; set; }
+    public FactoryTickManager FactoryTicks { get; set; }
     public StorageManager Storage { get; set; }
     public PowerTowerManager PowerTowers { get; set; }
     public BeltManager Belts { get; set; }
@@ -118,6 +120,9 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
 
         Factories?.Dispose();
         Factories = null;
+
+        FactoryTicks?.Dispose();
+        FactoryTicks = null;
 
         Storage?.Dispose();
         Storage = null;
