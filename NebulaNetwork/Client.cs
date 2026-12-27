@@ -265,7 +265,7 @@ public class Client : IClient
                 return;
             }
             InGamePopup.FadeOut();
-            Multiplayer.LeaveGame();
+            LeaveJoin();
             var message = string.IsNullOrEmpty(guid)
                 ? "The host sent invalid mod settings.".Translate()
                 : string.Format("Could not import settings for mod {0}.".Translate(), PlainText(guid));
@@ -277,6 +277,18 @@ public class Client : IClient
                 message + "\n" + "Check your installed mods and configuration. See the log for details.".Translate(), "OK".Translate());
         });
         return false;
+    }
+
+    // The lobby's screen stays open after its start button and closes only while there is a session.
+    private static void LeaveJoin()
+    {
+        if (!UIRoot.instance.galaxySelect.active)
+        {
+            Multiplayer.LeaveGame();
+            return;
+        }
+        Multiplayer.Session.IsInLobby = true;
+        UIRoot.instance.galaxySelect.CancelSelect();
     }
 
     private static string PlainText(string value) => value.Replace('<', '＜').Replace('>', '＞');
@@ -350,7 +362,7 @@ public class Client : IClient
                     return;
                 case (ushort)DisconnectionReason.InvalidData when e.Reason == ModHandshake.SettingsFailure:
                     InGamePopup.ShowWarning("Mod Settings Error".Translate(), ModHandshake.SettingsFailure.Translate(),
-                        "OK".Translate(), Multiplayer.LeaveGame);
+                        "OK".Translate(), LeaveJoin);
                     return;
                 case (ushort)DisconnectionReason.ModVersionMismatch:
                     {
