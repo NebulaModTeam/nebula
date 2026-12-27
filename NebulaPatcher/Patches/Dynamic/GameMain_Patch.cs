@@ -19,7 +19,15 @@ public class GameMain_Patch
         if (Multiplayer.IsActive)
         {
             Log.Warn("Multiplayer is still running, closing now...");
-            Multiplayer.LeaveGame();
+            // Closing the application bypasses the ESC menu's final mecha upload.
+            if (Multiplayer.Session.IsGameLoaded && !Multiplayer.Session.LocalPlayer.IsHost)
+            {
+                UIEscMenu_Patch.QuitGame();
+            }
+            else
+            {
+                Multiplayer.LeaveGame();
+            }
         }
         DiscordManager.Cleanup();
     }

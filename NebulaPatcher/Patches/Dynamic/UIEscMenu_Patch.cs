@@ -61,7 +61,7 @@ internal class UIEscMenu_Patch
         QuitGame();
     }
 
-    private static void QuitGame()
+    internal static void QuitGame()
     {
         if (!Multiplayer.IsActive)
         {
