@@ -47,6 +47,7 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
         FactoryTicks = new FactoryTickManager();
         Storage = new StorageManager();
         PowerTowers = new PowerTowerManager();
+        PowerNetworks = new PowerNetworkManager();
         Belts = new BeltManager();
         BuildTools = new BuildToolManager();
         Drones = new DroneManager();
@@ -72,6 +73,7 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
     public FactoryTickManager FactoryTicks { get; set; }
     public StorageManager Storage { get; set; }
     public PowerTowerManager PowerTowers { get; set; }
+    public PowerNetworkManager PowerNetworks { get; set; }
     public BeltManager Belts { get; set; }
     public BuildToolManager BuildTools { get; set; }
     public DroneManager Drones { get; set; }
@@ -129,6 +131,9 @@ public class MultiplayerSession : IDisposable, IMultiplayerSession
 
         PowerTowers?.Dispose();
         PowerTowers = null;
+
+        PowerNetworks?.Dispose();
+        PowerNetworks = null;
 
         Belts?.Dispose();
         Belts = null;
