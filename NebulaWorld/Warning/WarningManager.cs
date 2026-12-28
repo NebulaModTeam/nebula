@@ -158,6 +158,12 @@ public class WarningManager : IDisposable
         {
             ws.SetWarningCapacity(newCapacity);
         }
+        // Snapshots are packed. SyncVisibleWarningLineOrder only revisits IDs below
+        // the new cursor, so unlink the truncated tail before it becomes unreachable.
+        for (var i = activeWarningCount + 1; i < ws.warningCursor; i++)
+        {
+            ws.RemoveWarningLineOrder(i);
+        }
         ws.warningCursor = activeWarningCount + 1;
 
         var warningPool = GameMain.data.warningSystem.warningPool;
