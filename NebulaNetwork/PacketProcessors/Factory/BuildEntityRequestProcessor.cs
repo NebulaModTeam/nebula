@@ -40,7 +40,8 @@ public class BuildEntityRequestProcessor : PacketProcessor<BuildEntityRequest>
             Multiplayer.Session.Factories.TargetPlanet = packet.PlanetId;
             Multiplayer.Session.Factories.PacketAuthor = packet.AuthorId;
 
-            if (packet.EntityId != -1 && packet.EntityId != FactoryManager.GetNextEntityId(planet.factory))
+            if (packet.EntityId != -1 && packet.EntityId != FactoryManager.GetNextEntityId(planet.factory) &&
+                (IsHost || !FactoryManager.TryAlignNextEntityId(planet.factory, packet.PrebuildId, packet.EntityId)))
             {
                 var warningText =
                     string.Format(

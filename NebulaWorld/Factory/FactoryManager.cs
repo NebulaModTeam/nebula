@@ -248,6 +248,54 @@ public class FactoryManager : IFactoryManager
         return factory.entityRecycleCursor <= 0 ? factory.entityCursor : factory.entityRecycle[factory.entityRecycleCursor - 1];
     }
 
+    // Only a host-provided next ID is known. Preserve the relative order of the
+    // other free slots and never change a live object, a cursor or a pool size.
+    public static bool TryAlignNextEntityId(PlanetFactory factory, int prebuildId, int entityId)
+    {
+        if (prebuildId <= 0 || prebuildId >= factory.prebuildCursor ||
+            factory.prebuildPool[prebuildId].id != prebuildId)
+        {
+            return false;
+        }
+        return TryPromoteFreeId(factory, entityId, false);
+    }
+
+    internal static bool TryAlignNextPrebuildId(PlanetFactory factory, int prebuildId)
+    {
+        return TryPromoteFreeId(factory, prebuildId, true);
+    }
+
+    private static bool TryPromoteFreeId(PlanetFactory factory, int expected, bool prebuild)
+    {
+        var stack = prebuild ? factory.prebuildRecycle : factory.entityRecycle;
+        var count = prebuild ? factory.prebuildRecycleCursor : factory.entityRecycleCursor;
+        var cursor = prebuild ? factory.prebuildCursor : factory.entityCursor;
+        if (expected <= 0 || expected >= cursor || count < 2 || stack == null || count > stack.Length)
+        {
+            return false;
+        }
+
+        var index = Array.IndexOf(stack, expected, 0, count);
+        if (index < 0 || index == count - 1)
+        {
+            return false;
+        }
+        for (var i = index; i < count; i++)
+        {
+            var id = stack[i];
+            if (id <= 0 || id >= cursor || (id == expected && i != index) ||
+                (prebuild ? factory.prebuildPool[id].id : factory.entityPool[id].id) != 0)
+            {
+                return false;
+            }
+        }
+
+        Log.Warn($"Realigning free {(prebuild ? "prebuild" : "entity")} ID on planet {factory.planetId} from {stack[count - 1]} to {expected}");
+        Array.Copy(stack, index + 1, stack, index, count - index - 1);
+        stack[count - 1] = expected;
+        return true;
+    }
+
     public static int GetObjectProtoId(PlanetFactory factory, int objId)
     {
         if (objId == 0)

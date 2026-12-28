@@ -118,7 +118,8 @@ public class BuildToolManager : IDisposable
             }
             if (Multiplayer.Session.LocalPlayer.IsClient)
             {
-                if (packet.PrebuildId != Multiplayer.Session.Factories.GetNextPrebuildId(packet.PlanetId))
+                if (packet.PrebuildId != Multiplayer.Session.Factories.GetNextPrebuildId(planet.factory) &&
+                    !FactoryManager.TryAlignNextPrebuildId(planet.factory, packet.PrebuildId))
                 {
                     var warningText =
                         string.Format("(Desync) PrebuildId mismatch {0} != {1} on planet {2}. Please reconnect!".Translate(),
