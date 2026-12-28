@@ -19,6 +19,8 @@ public class BuildToolManager : IDisposable
     private long LastCheckTime;
     private Vector3 LastPosition;
 
+    public PlanetFactory BlueprintReplayFactory { get; private set; }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);
@@ -155,19 +157,24 @@ public class BuildToolManager : IDisposable
                 {
                     var previousCursor = bpTool.bpCursor;
                     var previousPool = bpTool.bpPool;
-
-                    // Perform the requested CreatePrebuilds();
-                    if (packet.TryGetBuildPreviews(out var incomingPreviews))
+                    var previousFactory = BlueprintReplayFactory;
+                    try
                     {
-                        bpTool.bpCursor = incomingPreviews.Count;
-                        bpTool.bpPool = incomingPreviews.ToArray();
-                        bpTool.CreatePrebuilds();
-                        pos = incomingPreviews[0].lpos;
+                        if (packet.TryGetBuildPreviews(out var incomingPreviews))
+                        {
+                            bpTool.bpCursor = incomingPreviews.Count;
+                            bpTool.bpPool = incomingPreviews.ToArray();
+                            BlueprintReplayFactory = planet.factory;
+                            bpTool.CreatePrebuilds();
+                            pos = incomingPreviews[0].lpos;
+                        }
                     }
-
-                    // Revert to previous data
-                    bpTool.bpCursor = previousCursor;
-                    bpTool.bpPool = previousPool;
+                    finally
+                    {
+                        BlueprintReplayFactory = previousFactory;
+                        bpTool.bpCursor = previousCursor;
+                        bpTool.bpPool = previousPool;
+                    }
                 }
             }
         }

@@ -109,6 +109,15 @@ internal class PlanetFactory_patch
             return false;
         }
 
+        // A blueprint replay runs DoUpgradeObject (including the author's item exchange).
+        // The host also sends the upgrade itself. Apply that mutation once, on receipt
+        // of the UpgradeEntityRequest, while its original prototype still matches.
+        if (Multiplayer.Session.IsClient && Multiplayer.Session.BuildTools.BlueprintReplayFactory == __instance &&
+            replace_item_proto.prefabDesc.isInserter)
+        {
+            return false;
+        }
+
         if (Multiplayer.Session.LocalPlayer.IsHost || !Multiplayer.Session.Factories.IsIncomingRequest.Value)
         {
             Multiplayer.Session.Network.SendPacket(new UpgradeEntityRequest(__instance.planetId, objId,
