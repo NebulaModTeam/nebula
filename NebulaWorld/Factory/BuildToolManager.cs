@@ -19,7 +19,7 @@ public class BuildToolManager : IDisposable
     private long LastCheckTime;
     private Vector3 LastPosition;
 
-    public PlanetFactory BlueprintReplayFactory { get; private set; }
+    public PlanetFactory PlacementReplayFactory { get; private set; }
 
     public void Dispose()
     {
@@ -134,9 +134,9 @@ public class BuildToolManager : IDisposable
                 // Should there be check that the buildPreviews sent by client don't contain outdated objId?
             }
 
-            if (packet.BuildToolType == typeof(BuildTool_Click).ToString())
+            if (buildTool is BuildTool_Click clickTool)
             {
-                ((BuildTool_Click)buildTool).CreatePrebuilds();
+                ReplayPlacement(planet.factory, clickTool.CreatePrebuilds);
             }
             else if (packet.BuildToolType == typeof(BuildTool_Path).ToString())
             {
@@ -157,21 +157,18 @@ public class BuildToolManager : IDisposable
                 {
                     var previousCursor = bpTool.bpCursor;
                     var previousPool = bpTool.bpPool;
-                    var previousFactory = BlueprintReplayFactory;
                     try
                     {
                         if (packet.TryGetBuildPreviews(out var incomingPreviews))
                         {
                             bpTool.bpCursor = incomingPreviews.Count;
                             bpTool.bpPool = incomingPreviews.ToArray();
-                            BlueprintReplayFactory = planet.factory;
-                            bpTool.CreatePrebuilds();
+                            ReplayPlacement(planet.factory, bpTool.CreatePrebuilds);
                             pos = incomingPreviews[0].lpos;
                         }
                     }
                     finally
                     {
-                        BlueprintReplayFactory = previousFactory;
                         bpTool.bpCursor = previousCursor;
                         bpTool.bpPool = previousPool;
                     }
@@ -205,6 +202,20 @@ public class BuildToolManager : IDisposable
         {
             //Reset check timer on client
             LastCheckTime = 0;
+        }
+    }
+
+    private void ReplayPlacement(PlanetFactory factory, Action createPrebuilds)
+    {
+        var previousFactory = PlacementReplayFactory;
+        try
+        {
+            PlacementReplayFactory = factory;
+            createPrebuilds();
+        }
+        finally
+        {
+            PlacementReplayFactory = previousFactory;
         }
     }
 
