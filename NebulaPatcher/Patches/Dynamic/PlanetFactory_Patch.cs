@@ -109,6 +109,15 @@ internal class PlanetFactory_patch
             return false;
         }
 
+        // Click placement and blueprint paste both run DoUpgradeObject on replay.
+        // Keep the author's item exchange, but let the host's UpgradeEntityRequest
+        // apply the sorter change while the original prototype still matches.
+        if (Multiplayer.Session.IsClient && Multiplayer.Session.BuildTools.PlacementReplayFactory == __instance &&
+            replace_item_proto.prefabDesc.isInserter)
+        {
+            return false;
+        }
+
         if (Multiplayer.Session.LocalPlayer.IsHost || !Multiplayer.Session.Factories.IsIncomingRequest.Value)
         {
             Multiplayer.Session.Network.SendPacket(new UpgradeEntityRequest(__instance.planetId, objId,
