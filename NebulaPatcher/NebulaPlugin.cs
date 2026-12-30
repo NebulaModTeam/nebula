@@ -7,6 +7,7 @@ using BepInEx;
 using HarmonyLib;
 using NebulaAPI.Interfaces;
 using NebulaModel.Logger;
+using NebulaModel.Networking;
 using NebulaModel.Utils;
 using NebulaNetwork;
 using NebulaPatcher.Logger;
@@ -67,6 +68,7 @@ public class NebulaPlugin : BaseUnityPlugin, IMultiplayerMod
     {
         InitPatches();
         AddNebulaBootstrapper();
+        NebulaConnection.SetFragmentLength();
         DiscordManager.Setup(ActivityManager_OnActivityJoin);
     }
 
