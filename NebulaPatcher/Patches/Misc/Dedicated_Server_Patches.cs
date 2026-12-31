@@ -197,10 +197,11 @@ internal class Dedicated_Server_Patches
             */
         __instance.energyMaxTarget = (long)(1200000000000.0 * 0.95 + 0.5);
 
-        if (__instance.energy > 0)
-        {
-            __instance.isEmpty = false;
-        }
+        // The shield only charges while isEmpty is false (PlanetATField.UpdateFillDemandRatio returns 0 demand when isEmpty is true).
+        // Previously isEmpty was only cleared once energy > 0, so a shield at 0 energy could never charge:
+        // the server's shield stayed empty forever, was exported as empty to joining clients, and relays could land on it.
+        // The field has a shape (is not empty) whenever it has at least one generator.
+        __instance.isEmpty = __instance.generatorCount == 0;
 
         // I believe these are used in raycasting tests to see if a relay would hit a shield, so we need them.
         if (__instance.colliderHotTicks > 0)
