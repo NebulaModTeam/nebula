@@ -299,6 +299,41 @@ internal class PlanetFactory_Transpiler
         }
     }
 
+    [HarmonyTranspiler]
+    [HarmonyPatch(nameof(PlanetFactory.TakeBackItemsInEntity))]
+    public static IEnumerable<CodeInstruction> TakeBackItemsInEntity_Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        /*  The game forces a full garbage collection after it empties a dismantled storage box, station or dispenser.
+            It freezes the game of the player who dismantles, the host and every client that has loaded the factory,
+            once per object. Skip it in multiplayer, the regular collector frees the memory later.
+
+            Replace: GC.Collect();
+            To:      CollectInSinglePlayer();
+        */
+        var collect = AccessTools.Method(typeof(GC), nameof(GC.Collect), Type.EmptyTypes);
+        var replacement = AccessTools.Method(typeof(PlanetFactory_Transpiler), nameof(CollectInSinglePlayer));
+        var codes = instructions.ToList();
+        var replaced = 0;
+        foreach (var code in codes.Where(code => code.Calls(collect)))
+        {
+            code.operand = replacement;
+            replaced++;
+        }
+        if (replaced == 0)
+        {
+            Log.Warn("PlanetFactory.TakeBackItemsInEntity_Transpiler found no GC.Collect call; dismantles keep the game's forced collection.");
+        }
+        return codes;
+    }
+
+    private static void CollectInSinglePlayer()
+    {
+        if (!Multiplayer.IsActive)
+        {
+            GC.Collect();
+        }
+    }
+
     private static void SetVeinPos(PlanetFactory factory, int veinId, Vector3 pos)
     {
         var oldVeinPos = factory.veinPool[veinId].pos;
