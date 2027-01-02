@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using NebulaAPI.Networking;
 using NebulaModel.Logger;
@@ -53,6 +54,13 @@ public class NebulaConnection : INebulaConnection
         this.Id = peerEndpoint.GetHashCode();
     }
 
+    // websocket-sharp cuts a long message into frames of 128000 bytes. The receiver reads a frame of up to 65535 bytes in one go,
+    // but a longer one only 1024 bytes at a time, which is slow for a big factory or Dyson sphere.
+    // Has to be called before anything is sent. After that the runtime has compiled the readonly number into WebSocket.send.
+    public static void SetFragmentLength()
+    {
+        typeof(WebSocket).GetField("FragmentLength", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, 65535);
+    }
 
     public void SendPacket<T>(T packet) where T : class, new()
     {
