@@ -88,6 +88,12 @@ public class SimulatedWorld : IDisposable
             {
                 GameMain.mainPlayer.uPosition =
                     new VectorLF3(player.Data.UPosition.x, player.Data.UPosition.y, player.Data.UPosition.z);
+                // The game was loaded with the birth planet as the local planet. As long as it is that, the player is put on it, and
+                // the game itself leaves it only after the terrain of every planet of the star has arrived
+                GameMain.data.LeavePlanet();
+                GameMain.data.DetermineRelative();
+                // The game does this itself in space, but not if a planet nearby becomes the local planet in the first tick
+                GameMain.mainPlayer.movementState = EMovementState.Sail;
             }
             else
             {
