@@ -17,6 +17,7 @@ public class PlanetManager : IDisposable
     public Dictionary<int, byte[]> PendingFactories { get; set; } = new();
     public Dictionary<int, byte[]> PendingTerrainData { get; set; } = new();
     public bool EnableVeinPacket { get; set; } = true;
+    public RemoteShieldData Shields { get; } = new();
 
     public void Dispose()
     {

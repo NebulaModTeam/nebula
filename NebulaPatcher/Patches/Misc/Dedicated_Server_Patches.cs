@@ -8,6 +8,7 @@ using HarmonyLib;
 using NebulaModel;
 using NebulaModel.Logger;
 using NebulaWorld;
+using NebulaWorld.Planet;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -176,38 +177,64 @@ internal class Dedicated_Server_Patches
     [HarmonyPatch(typeof(PlanetATField), nameof(PlanetATField.RecalculatePhysicsShape))]
     public static bool RecalculatePhysicsShape_Prefix(PlanetATField __instance)
     {
-        // If we're the server, let's update the planet shields manually.
-        // This is required as checks to planetary shields fail, as there is no GPU to simulate the shields
-        // they become `isEmpty = true`.  This causes some checks to fail such as:
-        //  - Relays still landing on a planet when a shield is online
-        //  - Some space to surface weaponry ignoring the shields
-        if (__instance.generatorCount == 0)
+        // The game shapes the shield with a compute shader, which a server without a graphics card can't run.
+        // This does what the original method does, with the shader replaced by the same math on the CPU (ShieldShape).
+        if (__instance.generatorCount > 0)
+        {
+            __instance.CreatePhysics();
+            var vertices = __instance.physicsMeshVertsOriginal;
+            // With -nographics the shader isn't loaded, so the material has no _K and reads as 0. 2.1 is the value it has in the game files.
+            var material = __instance.displayMaterial;
+            var blend = material.HasProperty("_K") ? material.GetFloat("_K") : 2.1f;
+            ShieldShape.Calculate(vertices, __instance.generatorMatrix, __instance.generatorCount, __instance.planet.realRadius,
+                60.8f, blend, 0.05f, __instance.physicsMeshVerts, __instance.physicsMeshNorms,
+                out var coverage, out var protection);
+            __instance.physicsArgs[0] = coverage;
+            __instance.physicsArgs[1] = protection;
+
+            if (coverage > 0 && __instance.isEmpty)
+            {
+                __instance.rigidTime = 600;
+            }
+            __instance.isEmpty = coverage == 0;
+            __instance.isSpherical = coverage >= (long)vertices.Length * 1000;
+            __instance.energyMaxTarget = (long)(1200000000000.0 * (coverage / (vertices.Length * 1000.0)) + 0.5);
+
+            // These are used in raycasting tests to see if a relay would hit a shield
+            if (__instance.isEmpty || __instance.isSpherical || __instance.colliderHotTicks <= 0)
+            {
+                __instance.CloseColliderObject();
+            }
+            else
+            {
+                __instance.OpenColliderObject();
+            }
+            if (__instance.physicsMeshCollider != null)
+            {
+                __instance.physicsMeshCollider.sharedMesh = null;
+            }
+            if (!__instance.isEmpty)
+            {
+                __instance.physicsMesh.vertices = __instance.physicsMeshVerts;
+                __instance.physicsMesh.normals = __instance.physicsMeshNorms;
+            }
+            if (__instance.physicsMeshCollider != null)
+            {
+                __instance.physicsMeshCollider.sharedMesh = __instance.physicsMesh;
+            }
+        }
+        else
         {
             __instance.ClearPhysics();
             __instance.energyMaxTarget = 0L;
         }
 
-        __instance.CreatePhysics();
-        __instance.isSpherical = true;
-
-        /*
-            * This is usually computed on the GPU, No idea what math the GPU does though, so we're shoving 0.95 here.
-            * On my own testing this goes as low as 0.35 during initial planet shield spin up
-            * and when it hits 1.0 it seems to stop calling this method.
-            */
-        __instance.energyMaxTarget = (long)(1200000000000.0 * 0.95 + 0.5);
-
-        if (__instance.energy > 0)
+        // The game compares with these to see if the generators changed, also when the last one is gone
+        __instance.generatorCountPresent = __instance.generatorCount;
+        if (__instance.generatorMatrix != null)
         {
-            __instance.isEmpty = false;
+            Array.Copy(__instance.generatorMatrix, __instance.generatorMatrixPresent, __instance.generatorMatrix.Length);
         }
-
-        // I believe these are used in raycasting tests to see if a relay would hit a shield, so we need them.
-        if (__instance.colliderHotTicks > 0)
-            __instance.OpenColliderObject();
-        else
-            __instance.CloseColliderObject();
-
         return false;
     }
 
